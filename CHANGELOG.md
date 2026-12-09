@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-09
+
 ### Added
 
 - Guide: how to seat some people next to each other with **Seats Together**.
