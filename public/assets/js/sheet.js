@@ -7,7 +7,7 @@
   const ALIAS = { title: "judul", subtitle: "subjudul", team: "subjudul", drawtime: "jamundian", time: "jamundian",
     timezone: "zonawaktu", drawmode: "caraambil", mode: "caraambil", fixedseats: "kursitetap", startdate: "tanggalmulai",
     start: "tanggalmulai", workdays: "harikerja", seats: "jumlahkursi", numberofseats: "jumlahkursi", key: "kunci", language: "bahasa", listopens: "daftardibuka",
-    skippedseats: "kursidilewati", skipseats: "kursidilewati", limitedseats: "kursiterbatas", limitsstart: "batasanmulai" };
+    skippedseats: "kursidilewati", skipseats: "kursidilewati", limitedseats: "kursiterbatas", seatstogether: "kursiberdekatan", limitsstart: "batasanmulai" };
   const GELAR = /^(ir|dr|drs|dra|h|hj|prof|st|mr|mrs|ms|bpk|bapak|ibu|bu|pak)\.?$/i;
   const DAY = 86400000;
   // Pesan error ID/EN (isi sama dengan apps-script/Code.gs). Bahasa mengikuti pilihan di halaman.
@@ -33,6 +33,12 @@
       "limitTooHigh": "Kursi terbatas {no} ({nama}) melebihi jumlah kursi {n}.",
       "limitEmpty": "Semua kursi terbatas {nama} sudah tetap atau dilewati. Tambah nomor lain.",
       "limitImpossible": "Kursi terbatas {nama} selalu habis dipakai anggota terbatas lain. Tambah nomor kursi.",
+      "groupUnreadable": "\"Kursi Berdekatan\" tidak terbaca: \"{x}\". Contoh: {Adi, Budi, Citra} {Dewi, Eko}",
+      "groupUnknown": "Kursi Berdekatan: nama \"{nama}\" tidak ada di tab Anggota.",
+      "groupDup": "Kursi Berdekatan: {nama} ada di dua kelompok.",
+      "groupFixed": "{nama} punya kursi tetap dan kursi berdekatan. Pilih salah satu.",
+      "groupLimit": "{nama} punya kursi terbatas dan kursi berdekatan. Pilih salah satu.",
+      "groupTooBig": "Kelompok \"{g}\" berisi {a} orang, tapi kursi berurutan paling panjang hanya {n}. Kecilkan kelompok atau kurangi kursi tetap/dilewati.",
       "skipUnreadable": "\"Kursi Dilewati\" tidak terbaca: \"{x}\". Contoh: 5, 9, 12-14",
       "skipTooHigh": "Kursi dilewati {no} melebihi jumlah kursi {n}.",
       "tooFewFree": "Anggota {a} orang, kursi yang diundi hanya {n} ({x} dilewati). Perbesar \"Jumlah Kursi\" atau kurangi \"Kursi Dilewati\".",
@@ -61,6 +67,12 @@
       "limitTooHigh": "Limited seat {no} ({nama}) is higher than the number of seats {n}.",
       "limitEmpty": "All limited seats of {nama} are fixed or skipped. Add other numbers.",
       "limitImpossible": "Limited seats of {nama} are always taken by other limited members. Add more seat numbers.",
+      "groupUnreadable": "Can't read \"Seats Together\": \"{x}\". Example: {Adi, Budi, Citra} {Dewi, Eko}",
+      "groupUnknown": "Seats Together: name \"{nama}\" is not in the Members tab.",
+      "groupDup": "Seats Together: {nama} is in two groups.",
+      "groupFixed": "{nama} has both a fixed seat and seats together. Keep one.",
+      "groupLimit": "{nama} has both limited seats and seats together. Keep one.",
+      "groupTooBig": "Group \"{g}\" has {a} people, but the longest row of free seats is {n}. Make the group smaller or use fewer fixed/skipped seats.",
       "skipUnreadable": "Can't read \"Skipped Seats\": \"{x}\". Example: 5, 9, 12-14",
       "skipTooHigh": "Skipped seat {no} is higher than the number of seats {n}.",
       "tooFewFree": "{a} members but only {n} seats to draw ({x} skipped). Increase \"Seats\" or remove some \"Skipped Seats\".",
@@ -286,6 +298,80 @@
     return acak.map((a) => dapat[a] || sisa[j++]);
   }
 
+  // "{Adi, Budi, Citra} {Dewi, Eko}" → [["Adi","Budi","Citra"], ["Dewi","Eko"]]. Satu {} = satu kelompok.
+  function bacaDekat(s) {
+    const out = [];
+    const sisa = s.replace(/\{([^{}]*)\}/g, (x, isi) => {
+      const nama = isi.split(/\s*[,;&]\s*/).map((n) => n.trim()).filter(Boolean);
+      if (nama.length < 2) throw E("groupUnreadable", { x });
+      out.push(nama);
+      return "";
+    });
+    if (sisa.replace(/[\s,;]/g, "")) throw E("groupUnreadable", { x: sisa.replace(/^[\s,;]+|[\s,;]+$/g, "") });
+    return out;
+  }
+
+  // Nama → nomor kelompok (divalidasi). Sumber: baris "Kursi Berdekatan" di Pengaturan.
+  function aturKelompok(list, N, dari, tetap, batas, lewat) {
+    const tunggal = (x) => (x.length === 1 ? x[0] : null);
+    const depan = namaDepan(list.map((a) => a.nama), petaPanggilan(list));
+    const isi = {}, label = {}, grup = {};
+    (dari || []).forEach((daftar, i) => {
+      const g = "k" + i; // kunci teks: grup[a] selalu truthy
+      isi[g] = []; label[g] = daftar.join(", ");
+      daftar.forEach((n) => {
+        const cari = n.toLowerCase();
+        const a = list.find((x) => x.nama.toLowerCase() === cari) || list.find((x) => depan[x.nama].toLowerCase() === cari)
+          || tunggal(list.filter((x) => depan[x.nama].split(" ")[0].toLowerCase() === cari));
+        if (!a) throw E("groupUnknown", { nama: n });
+        if (grup[a.nama] != null) throw E("groupDup", { nama: n });
+        grup[a.nama] = g; isi[g].push(a.nama);
+      });
+    });
+    // Deret kursi berurutan terpanjang di luar kursi tetap & dilewati.
+    const terpakai = Object.keys(tetap).map((a) => tetap[a]).concat(lewat || []);
+    let panjang = 0, deret = 0;
+    for (let i = 1; i <= N; i++) { deret = terpakai.indexOf(i) < 0 ? deret + 1 : 0; if (deret > panjang) panjang = deret; }
+    Object.keys(isi).forEach((g) => {
+      isi[g].forEach((a) => {
+        if (tetap[a]) throw E("groupFixed", { nama: depan[a] });
+        if (batas[a]) throw E("groupLimit", { nama: depan[a] });
+      });
+      if (isi[g].length > panjang) throw E("groupTooBig", { g: label[g], a: isi[g].length, n: panjang });
+    });
+    return grup;
+  }
+
+  // Satukan anggota sekelompok di nomor kursi berurutan. Tanpa kelompok: k apa adanya (hasil lama tidak berubah).
+  // s = urutan acak pool, k = hasil pasang(). Kursi anggota terbatas tidak dipindah.
+  // Urutan acak s menentukan urutan unit (kelompok, anggota lain, kursi kosong); unit diletakkan berurutan
+  // dari kursi terkecil, dan kelompok yang tidak muat di sisa deret menunggu deret berikutnya.
+  function rapat(s, k, acak, grup, batas) {
+    if (!acak.some((a) => grup[a])) return k;
+    const kunci = {}, milik = {};
+    acak.forEach((a, i) => { if (batas[a]) kunci[k[i]] = true; else milik[k[i]] = a; });
+    const bebas = s.filter((no) => !kunci[no]).sort((x, y) => x - y);
+    const unit = [], peta = {};
+    s.forEach((no) => {
+      if (kunci[no]) return;
+      const a = milik[no];
+      if (!a) unit.push([null]);
+      else if (!grup[a]) unit.push([a]);
+      else if (peta[grup[a]]) peta[grup[a]].push(a);
+      else unit.push((peta[grup[a]] = [a]));
+    });
+    const dapat = {};
+    let i = 0;
+    while (unit.length) {
+      let sisa = 1;
+      while (i + sisa < bebas.length && bebas[i + sisa] === bebas[i] + sisa) sisa++;
+      let j = unit.findIndex((u) => u.length <= sisa);
+      if (j < 0) j = 0;
+      unit.splice(j, 1)[0].forEach((a) => { if (a) dapat[a] = bebas[i]; i++; });
+    }
+    return acak.map((a, x) => (batas[a] ? k[x] : dapat[a]));
+  }
+
   // "2026-11-24" atau "24/11/2026" → "2026-11-24"; lainnya "".
   function bacaTgl(s) {
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
@@ -295,7 +381,7 @@
   }
 
   function pengaturan(rows, id) {
-    const S = { judul: "Lucky Seat", subjudul: "", jamUndian: 7, menitUndian: 0, tanggalMulai: "", hariKerja: [1, 2, 3, 4, 5], jumlahKursi: 0, kunci: "", caraAmbil: "manual", kursiTetap: [], kursiLewat: [], kursiBatas: [], batasMulai: "", zona: "Asia/Jakarta", bahasa: "", jamDaftar: null, menitDaftar: 0 };
+    const S = { judul: "Lucky Seat", subjudul: "", jamUndian: 7, menitUndian: 0, tanggalMulai: "", hariKerja: [1, 2, 3, 4, 5], jumlahKursi: 0, kunci: "", caraAmbil: "manual", kursiTetap: [], kursiLewat: [], kursiBatas: [], kursiDekat: [], batasMulai: "", zona: "Asia/Jakarta", bahasa: "", jamDaftar: null, menitDaftar: 0 };
     rows.forEach(([k = "", v = ""]) => {
       k = k.toLowerCase().replace(/[^a-z]/g, ""); k = ALIAS[k] || k; const s = v.trim().replace(/^'/, "");
       if (!s) return;
@@ -314,6 +400,7 @@
       else if (k === "kursitetap" || k === "tetap") S.kursiTetap = bacaTetap(s);
       else if (k === "kursidilewati" || k === "dilewati") S.kursiLewat = bacaLewat(s);
       else if (k === "kursiterbatas") S.kursiBatas = bacaBatas(s);
+      else if (k === "kursiberdekatan") S.kursiDekat = bacaDekat(s);
       else if (k === "daftardibuka") { const j = s.split(/[.:]/); S.jamDaftar = +j[0] || 0; S.menitDaftar = +j[1] || 0; }
       else if (k === "zonawaktu" || k === "zona") S.zona = s;
       else if (k === "bahasa") S.bahasa = /^(id|ind|indonesia|bahasa)/i.test(s) ? "id" : "en";
@@ -393,6 +480,7 @@
     const tetap = aturTetap(ikut.map((a) => ({ ...a })), N, S.kursiTetap), acak = anggota.filter((n) => !tetap[n]);
     Object.keys(tetap).forEach((a) => { if (lewat.includes(tetap[a])) throw E("fixedSkipped", { no: tetap[a], nama: a }); });
     const batas = aturBatas(ikut, N, S.kursiBatas, tetap, lewat);
+    const grup = aturKelompok(ikut, N, S.kursiDekat, tetap, batas, lewat);
 
     // Jam dinding saat ini di zona resmi tim (bukan zona HP) → semua HP buka bersamaan.
     const nowMs = Date.now(), w = new Date(nowMs + offsetMenit(S.Z, nowMs) * 60000);
@@ -420,11 +508,12 @@
       let prev = null, hasil = null;
       for (let t = S.tanggalMulai; t <= tgl; t = geser(t, 1)) {
         if (!isKerja(t)) continue;
-        // Kursi Terbatas hanya berlaku sejak "Batasan Mulai" → hari sebelumnya tidak berubah.
-        const b = t >= S.batasMulai ? batas : {};
+        // Kursi Terbatas & Kelompok hanya berlaku sejak "Batasan Mulai" → hari sebelumnya tidak berubah.
+        const mulai = t >= S.batasMulai, b = mulai ? batas : {}, g = mulai ? grup : {};
         let best = null, skorBest = Infinity;
         for (let n = 0; n < 60 && skorBest > 0; n++) {
-          const k = pasang(shuffle(pool, `${S.kunci}|${t}|${n}`), acak, b);
+          const s = shuffle(pool, `${S.kunci}|${t}|${n}`);
+          const k = rapat(s, pasang(s, acak, b), acak, g, b);
           const skor = prev ? acak.filter((a, i) => prev[i] === k[i]).length : 0;
           if (skor < skorBest) { best = k; skorBest = skor; }
         }

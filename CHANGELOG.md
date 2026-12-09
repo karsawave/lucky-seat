@@ -6,6 +6,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings: **Seats Together** (`Kursi Berdekatan`) gives each group of members consecutive seat numbers, e.g. `{Adi, Budi, Citra} {Dewi, Eko}`. Where the group sits is still drawn each day. It applies from **Limits Start**, so earlier days keep their results.
+
+### Apps Script
+
+- Apps Script: create a New version in Manage deployments to use groups with Option 2.
+
 ## [1.10.0] - 2026-11-23
 
 ### Added

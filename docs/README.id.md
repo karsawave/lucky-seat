@@ -117,8 +117,7 @@ Versi bahasa Inggris (`-EN`) ada di [`templates/en/`](../public/templates/en/).
 2. Ganti nama tab `Sheet1` menjadi **`Anggota`**.
    Lalu **File → Impor → Upload**, pilih `Members-ID.csv`, pilih **Ganti sheet saat ini**.
 3. Ganti nama contoh dengan nama anggota tim, **satu nama per baris**.
-   Kolom **`panggilan`** boleh diisi. Bila diisi, situs hanya menampilkan nama panggilan itu. Bila kosong, tampil nama depan + inisial (contoh `Ahmad R.`).
-4. Tambah tab baru bernama **`Pengaturan`**, lalu impor `Settings-ID.csv` dengan cara yang sama.
+   Kolom **`panggilan`** boleh diisi. Bila diisi, situs hanya menampilkan nama panggilan itu. Bila kosong, tampil nama depan + inisial (contoh `Ahmad R.`).4. Tambah tab baru bernama **`Pengaturan`**, lalu impor `Settings-ID.csv` dengan cara yang sama.
 5. Di kolom B, isi minimal:
    - **Tanggal Mulai**: contoh `'2026-11-16` (pakai tanda petik `'` di depan)
    - **Jumlah Kursi**: minimal sama dengan jumlah anggota
@@ -180,7 +179,8 @@ Semua pengaturan ada di tab **`Pengaturan`**, kolom B:
 | **Kursi Tetap** | `Vina: 3, Budi: 7` | Anggota yang tidak ikut diacak | ⚠️ Mengubah semua hasil* |
 | **Kursi Dilewati** | `5, 9, 12-14` | Nomor kursi yang tidak ikut diundi, selalu kosong | ⚠️ Mengubah semua hasil* |
 | **Kursi Terbatas** | `Adi {8, 18, 23-24}; Budi {1-5}` | Anggota yang hanya boleh dapat kursi ini | ✅ Dengan **Batasan Mulai** |
-| **Batasan Mulai** | `'2026-11-24` | Hari pertama Kursi Terbatas berlaku. Hasil hari sebelumnya tidak berubah. Kosong = sejak Tanggal Mulai | ✅ Isi dengan hari yang belum lewat |
+| **Kursi Berdekatan** | `{Adi, Budi, Citra} {Dewi, Eko}` | Tiap kelompok dapat nomor kursi berurutan. Posisi kelompok tetap diundi setiap hari | ✅ Dengan **Batasan Mulai** |
+| **Batasan Mulai** | `'2026-11-24` | Hari pertama Kursi Terbatas dan Kursi Berdekatan berlaku. Hasil hari sebelumnya tidak berubah. Kosong = sejak Tanggal Mulai | ✅ Isi dengan hari yang belum lewat |
 | **Kunci** | `TimKu-x8Qp2` | Teks rahasia pengacak (Opsi 1 saja) | ⛔ Jangan setelah berjalan |
 
 \* Khusus Opsi 1: hasil undian dihitung ulang dari pengaturan, jadi hasil hari-hari sebelumnya ikut berubah.
