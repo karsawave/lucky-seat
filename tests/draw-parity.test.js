@@ -205,6 +205,23 @@ const SKENARIO = [
     pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Seats", "8"], ["Limited Seats", "Andi {7, 8}; Budi {8}"], ["Key", "K-lim"]],
   },
   {
+    nama: "kelompok: kursi berurutan sejak Batasan Mulai, dengan kursi tetap, dilewati & terbatas",
+    sekarang: "2026-12-09T03:00:00Z",
+    tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-grup",
+    anggota: [["nama"], ["Adi Nugroho"], ["Budi Santoso"], ["Citra Lestari"], ["Dewi Anggraini"],
+      ["Eko Prasetyo"], ["Fajar Nugroho"], ["Gita Permata"], ["Hadi Wijaya"], ["Indah Sari"], ["Joko Susilo"]],
+    pengaturan: [["pengaturan", "nilai"], ["Tanggal Mulai", "'2026-11-02"], ["Jumlah Kursi", "14"], ["Kursi Tetap", "Joko: 4"],
+      ["Kursi Dilewati", "9"], ["Kursi Terbatas", "Indah {1, 14}"], ["Kursi Berdekatan", "{Adi, budi s., Citra Lestari}; {Dewi & Eko}"],
+      ["Batasan Mulai", "'2026-11-16"], ["Kunci", "K-grup"]],
+  },
+  {
+    nama: "Group (EN) tanpa Limits Start",
+    sekarang: "2026-11-25T03:00:00Z",
+    tabAnggota: "Members", tabPengaturan: "Settings", kunci: "K-grp",
+    anggota: [["name"], ["Andi"], ["Budi"], ["Citra"], ["Dewi"], ["Eko"]],
+    pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Seats", "6"], ["Seats Together", "{Andi, Budi} {Dewi, Eko}"], ["Key", "K-grp"]],
+  },
+  {
     nama: "error: kursi terbatas tidak bisa dipenuhi",
     sekarang: "2026-11-25T03:00:00Z",
     tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-mustahil",
@@ -297,6 +314,46 @@ test("Kursi Terbatas: pesan error", async () => {
   await cek("A {9}", /higher than/);
   await cek("A 1, 2", /Can't read/);
   await cek("A {x}", /Can't read/);
+});
+
+test("Kelompok: anggota sekelompok di kursi berurutan, sejak Batasan Mulai", async () => {
+  const fx = SKENARIO.find((s) => /kelompok:/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const sheet = jalankanSheet(fx, nowMs);
+  const urut = (no) => no.sort((a, b) => a - b).every((x, i) => !i || x === no[i - 1] + 1);
+  const kursiDari = (r, nama) => nama.map((n) => r.hari.kursi.find((k) => k.nama === n).no);
+  let pisah = 0;
+  for (let t = Date.parse("2026-11-02T00:00:00Z"); t <= Date.parse("2026-12-09T00:00:00Z"); t += 86400000) {
+    const tgl = new Date(t).toISOString().slice(0, 10), r = await sheet(tgl);
+    if (!r.hari.buka) continue;
+    const ok = urut(kursiDari(r, ["Adi N.", "Budi S.", "Citra L."])) && urut(kursiDari(r, ["Dewi A.", "Eko P."]));
+    if (tgl >= "2026-11-16") {
+      assert.ok(ok, `kelompok terpisah ${tgl}`);
+      assert.ok([1, 14].includes(kursiDari(r, ["Indah S."])[0]), `Indah ${tgl}`);
+      assert.equal(kursiDari(r, ["Joko S."])[0], 4);
+    } else if (!ok) pisah++;
+  }
+  assert.ok(pisah > 0, "sebelum Batasan Mulai hasil lama tidak disatukan");
+  // Tanpa Kursi Berdekatan: hari sebelum Batasan Mulai sama persis.
+  const tanpa = { ...fx, pengaturan: fx.pengaturan.filter((r) => !/berdekatan/i.test(r[0])) };
+  const b = jalankanSheet(tanpa, nowMs);
+  for (const t of ["2026-11-02", "2026-11-13"]) assert.deepEqual((await sheet(t)).hari, (await b(t)).hari, t);
+  const en = SKENARIO.find((s) => /Group \(EN\)/.test(s.nama));
+  const r2 = await jalankanSheet(en, Date.parse(en.sekarang))("");
+  assert.ok(urut(kursiDari(r2, ["Andi", "Budi"])) && urut(kursiDari(r2, ["Dewi", "Eko"])));
+});
+
+test("Kelompok: pesan error", async () => {
+  const fx = SKENARIO.find((s) => /Group \(EN\)/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const ubah = (pengaturan) => ({ ...fx, pengaturan: fx.pengaturan.concat(pengaturan) });
+  const cek = async (f, re) => assert.match((await jalankanSheet(f, nowMs)("")).error, re);
+  await cek(ubah([["Fixed Seats", "Andi: 1"]]), /fixed seat and seats together/);
+  await cek(ubah([["Limited Seats", "Dewi {1, 2}"]]), /limited seats and seats together/);
+  await cek(ubah([["Seats", "9"], ["Skipped Seats", "3, 6, 9"], ["Seats Together", "{Andi, Budi, Citra}"]]), /longest row of free seats is 2/);
+  await cek(ubah([["Seats Together", "{Andi, Zed}"]]), /"Zed" is not in the Members/);
+  await cek(ubah([["Seats Together", "{Andi, Budi}, {Andi, Citra}"]]), /Andi is in two groups/);
+  await cek(ubah([["Seats Together", "{Andi}"]]), /Can't read "Seats Together"/);
+  await cek(ubah([["Seats Together", "Andi, Budi"]]), /Can't read "Seats Together": "Andi, Budi"/);
+  await cek(ubah([["Seats Together", "{Andi, Budi} Citra"]]), /Can't read "Seats Together": "Citra"/);
 });
 
 for (const fx of SKENARIO) {

@@ -117,8 +117,7 @@ Indonesian versions (`-ID`) are in [`templates/id/`](public/templates/id/).
 2. Rename the `Sheet1` tab to **`Members`**.
    Then **File → Import → Upload**, choose `Members-EN.csv`, and pick **Replace current sheet**.
 3. Replace the sample names with your team, **one name per row**.
-   The **`nickname`** column is optional. When filled, the site shows only that nickname. When empty, it shows the first name plus initials (e.g. `Ahmad R.`).
-4. Add a new tab named **`Settings`** and import `Settings-EN.csv` the same way.
+   The **`nickname`** column is optional. When filled, the site shows only that nickname. When empty, it shows the first name plus initials (e.g. `Ahmad R.`).4. Add a new tab named **`Settings`** and import `Settings-EN.csv` the same way.
 5. In column B, fill in at least:
    - **Start Date**: e.g. `'2026-11-16` (with an apostrophe `'` in front)
    - **Seats**: at least the number of members
@@ -180,7 +179,8 @@ All settings live in the **`Settings`** tab, column B:
 | **Fixed Seats** | `Vina: 3, Budi: 7` | Members left out of the draw | ⚠️ Changes all results* |
 | **Skipped Seats** | `5, 9, 12-14` | Seat numbers left out of the draw, always empty | ⚠️ Changes all results* |
 | **Limited Seats** | `Adi {8, 18, 23-24}; Budi {1-5}` | Members who may only get these seats | ✅ With **Limits Start** |
-| **Limits Start** | `'2026-11-24` | First day Limited Seats apply. Earlier days keep their results. Empty = from Start Date | ✅ Set it to a future day |
+| **Seats Together** | `{Adi, Budi, Citra} {Dewi, Eko}` | Each group gets consecutive seat numbers. Where the group sits is still drawn each day | ✅ With **Limits Start** |
+| **Limits Start** | `'2026-11-24` | First day Limited Seats and Seats Together apply. Earlier days keep their results. Empty = from Start Date | ✅ Set it to a future day |
 | **Key** | `MyTeam-x8Qp2` | Secret text for the shuffle (Option 1 only) | ⛔ Not after it starts |
 
 \* Option 1 only: results are recalculated from the settings, so past days change too.
