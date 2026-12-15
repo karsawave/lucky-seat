@@ -62,6 +62,9 @@ Tidak perlu install aplikasi, tidak perlu akun, dan tidak perlu server sendiri.
 | 🔁 Tidak mengulang | Sebisa mungkin tidak ada yang dapat kursi sama dengan hari kerja sebelumnya. |
 | ⏰ Jam undian | Nomor dibuka otomatis pada jam tertentu, sesuai zona waktu tim. |
 | 📌 Kursi tetap | Anggota tertentu bisa diberi kursi tetap (tidak ikut diacak). |
+| 👥 Kursi berdekatan | Kelompok duduk di kursi berurutan, atau hanya di kursi yang kamu tulis (mis. satu blok meja). |
+| 🤝 Kursi berbagi | Dua orang berbagi satu kursi, pasangannya berganti tiap hari dan tidak berulang dalam seminggu. |
+| 🗺️ Denah ruangan | Gambar ruangan di tab `Denah`, dan peta kursi mengikutinya. |
 | 🎁 Buka sendiri | Di mode Manual, tiap anggota menekan **Ambil nomor** untuk membuka kursinya sendiri. Dengan **Daftar Dibuka**, daftar lengkap tetap tersembunyi sampai jam tertentu. |
 | 🔒 Nama singkat | Situs hanya menampilkan nama depan + inisial (`Ahmad R. H.`), atau nama panggilan pilihanmu. |
 | 🔎 Cari nama | Ketik beberapa huruf untuk menemukan namamu di daftar panjang. |
@@ -291,6 +294,9 @@ lucky-seat/
 | **Daftar kursi berupa baris abu-abu** | Di mode Manual, tekan **Ambil nomor** dulu. Bila **Daftar Dibuka** diisi, daftar lengkap terbuka pada jam itu. |
 | **Ada kursi bertulisan "kosong"** | **Jumlah Kursi** lebih besar dari jumlah anggota. Kosongkan **Jumlah Kursi**, atau isi sama dengan jumlah anggota. |
 | **Namaku berubah setelah pembaruan** | Nama sekarang tampil sebagai nama depan + inisial, atau nama panggilan. Pilih namamu sekali lagi. |
+| **Denah: blok meja menempel tanpa jarak** | Google Sheet membuang baris yang seluruhnya kosong. Ketik `0` di satu sel baris atau kolom jarak itu. |
+| **"Kelompok … tidak punya … kursi kosong berurutan"** | Tulis tepat sejumlah anggota kelompok (mis. `15;16;23;24`), atau perluas rentangnya. |
+| **Hasil hari sebelumnya berubah** | Di Opsi 1, mengubah pengaturan menghitung ulang hari-hari sebelumnya. Isi **Batasan Mulai** dengan tanggal besok sebelum mengubah Kursi Berdekatan atau Kursi Terbatas. |
 | **Halaman kosong saat dibuka dari file** | Jalankan lewat server lokal atau GitHub Pages (lihat di atas). |
 
 ## FAQ
@@ -303,6 +309,12 @@ Tidak. Cukup buka link undangan dan pilih nama.
 
 **Bagaimana jika ada anggota baru?**
 Tambahkan nama di tab `Anggota`. Link undangan tetap sama.
+
+**Bisakah dua orang berbagi satu meja?**
+Bisa. Tulis tiap orang di tab `Anggota`, lalu isi nama mereka di **Kursi Berbagi**. Setiap hari mereka dipasangkan berdua per kursi, dan pasangan yang sama tidak berulang dalam 5 hari kerja.
+
+**Apakah tab Denah mengubah siapa duduk di mana?**
+Tidak. Tab Denah hanya menggambar peta kursi. Untuk menjaga kelompok di kursi tertentu, tulis nomor kursinya di **Kursi Berdekatan**.
 
 **Nama apa yang tampil di situs?**
 Hanya nama depan + inisial tiap kata berikutnya (`Ahmad Rofiq Hidayat` tampil sebagai `Ahmad R. H.`). Gelar seperti `Dr.` dan inisial di depan seperti `R.` dilewati. Isi kolom opsional `panggilan` untuk menampilkan nama panggilan. Di Opsi 1, siapa pun yang membuka sheet yang dibagikan tetap bisa membaca nama lengkap. Di Opsi 2, nama lengkap tidak pernah keluar dari sheet.

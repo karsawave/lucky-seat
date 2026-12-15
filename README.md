@@ -62,6 +62,9 @@ No app to install, no accounts, and no server of your own.
 | 🔁 No repeats | Where possible, nobody gets the same seat as on the previous workday. |
 | ⏰ Draw time | Seat numbers open at a set time, in your team's time zone. |
 | 📌 Fixed seats | Give specific members a fixed seat that isn't part of the draw. |
+| 👥 Seats together | Groups sit in consecutive seats, or only in the seats you list (e.g. one desk block). |
+| 🤝 Shared seats | Two people share one seat, with a new partner each day and no repeat within a week. |
+| 🗺️ Room layout | Draw the room in a `Layout` tab, and the seat map follows it. |
 | 🎁 Personal reveal | In Manual mode, each member presses **Draw number** to reveal their own seat. With **List Opens**, the full list stays hidden until a set time. |
 | 🔒 Short names | The site shows only the first name plus initials (`Ahmad R. H.`), or a nickname you choose. |
 | 🔎 Name search | Type a few letters to find your name in a long list. |
@@ -292,6 +295,9 @@ lucky-seat/
 | **The seat list shows gray rows** | In Manual mode, press **Draw number** first. If **List Opens** is set, the full list opens at that time. |
 | **A seat says "empty"** | **Seats** is higher than the number of members. Leave **Seats** empty, or set it to the member count. |
 | **My name looks different after an update** | Names now show as first name plus initials, or the nickname. Pick your name again once. |
+| **Layout: blocks touch with no gap** | Google Sheets drops fully empty rows. Type `0` in one cell of the gap row or column. |
+| **"Group … has no … free seats in a row"** | List exactly as many seats as the group has people (e.g. `15;16;23;24`), or widen the range. |
+| **Results of earlier days changed** | With Option 1, changing settings recalculates past days. Set **Limits Start** to tomorrow before you change Seats Together or Limited Seats. |
 | **Blank page when opened from a file** | Run it through a local server or GitHub Pages (see above). |
 
 ## FAQ
@@ -304,6 +310,12 @@ No. They open the invite link and pick their name.
 
 **What if someone new joins?**
 Add their name to the `Members` tab. The invite link stays the same.
+
+**Can two people share one desk?**
+Yes. List each person in the `Members` tab, then put their names in **Shared Seats**. They are paired two per seat each day, and a pair doesn't repeat within 5 workdays.
+
+**Does the Layout tab change who sits where?**
+No. It only draws the seat map. To keep a group inside certain seats, use the seat numbers in **Seats Together**.
 
 **Which names does the site show?**
 Only the first name plus the initial of each following word (`Ahmad Rofiq Hidayat` shows as `Ahmad R. H.`). Titles such as `Dr.` and leading initials such as `R.` are skipped. Fill the optional `nickname` column to show a nickname instead. With Option 1, anyone who opens the shared sheet can still read the full names. With Option 2, full names never leave the sheet.
