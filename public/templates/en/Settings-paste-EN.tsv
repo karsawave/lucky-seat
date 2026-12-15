@@ -1,6 +1,6 @@
 setting	value	notes
 Title	Lucky Seat	Title on the page and images. Safe to change anytime.
-Subtitle	Tim Kantor	Team name, shown under the title. Safe to change anytime.
+Subtitle	Office Team	Team name, shown under the title. Safe to change anytime.
 Language	English	Default display language: Indonesia or English. Members can still switch on their own phone. Safe to change anytime.
 Start Date	'2026-11-09	First draw day, format 2026-11-09. Required. Do not change once running.
 Workdays	Monday, Tuesday, Wednesday, Thursday, Friday	Days with a draw, separated by commas. Changing this changes all results (Option 1).

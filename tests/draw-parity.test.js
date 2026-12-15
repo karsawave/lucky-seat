@@ -227,10 +227,10 @@ const SKENARIO = [
     nama: "kursi berbagi: 8 magang berdua per kursi, pasangan berganti, dengan kursi tetap",
     sekarang: "2026-12-09T03:00:00Z",
     tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-bagi",
-    anggota: [["nama", "panggilan"], ["Adi Nugroho", ""], ["Budi Santoso", ""], ["Citra Lestari", ""], ["Kiki Putri", ""], ["Dewi Anggraini", ""],
-      ["Maya Rahman", ""], ["Nanda Maulana", ""], ["Ratna Dewi", "Nana"], ["Sinta Saputra", ""], ["Tomi Akbar", ""], ["Umar Pratama", ""]],
+    anggota: [["nama", "panggilan"], ["Adi Nugroho", ""], ["Budi Santoso", ""], ["Citra Lestari", ""], ["Maya Sari", ""], ["Dewi Anggraini", ""],
+      ["Oki Ramadhan", ""], ["Putra Wijaya", ""], ["Ratna Dewi", "Nana"], ["Sinta Maharani", ""], ["Tomi Akbar", ""], ["Umar Pratama", ""]],
     pengaturan: [["pengaturan", "nilai"], ["Tanggal Mulai", "'2026-11-02"], ["Jumlah Kursi", "8"], ["Kursi Tetap", "Adi: 1"],
-      ["Kursi Berbagi", "{Kiki, Dewi A., Maya; Nanda & Tya, Sinta, Tomi, Umar}"], ["Kunci", "K-bagi"]],
+      ["Kursi Berbagi", "{Maya, Dewi A., Oki; Putra & Nana, Sinta, Tomi, Umar}"], ["Kunci", "K-bagi"]],
   },
   {
     nama: "Shared Seats (EN) tanpa Seats",
@@ -410,7 +410,7 @@ test("Kelompok: pesan error", async () => {
 
 test("Kursi Berbagi: berdua per kursi, pasangan berganti tiap hari", async () => {
   const fx = SKENARIO.find((s) => /kursi berbagi:/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
-  const sheet = jalankanSheet(fx, nowMs), magang = ["Kiki P.", "Dewi A.", "Maya R.", "Nanda M.", "Nana", "Sinta S.", "Tomi A.", "Umar P."];
+  const sheet = jalankanSheet(fx, nowMs), magang = ["Maya S.", "Dewi A.", "Oki R.", "Putra W.", "Nana", "Sinta M.", "Tomi A.", "Umar P."];
   let minggu = [], sama = 0, hari = 0, kursiLalu = {}, duduk = 0;
   for (let t = Date.parse("2026-11-02T00:00:00Z"); t <= nowMs; t += 86400000) {
     const tgl = new Date(t).toISOString().slice(0, 10), r = await sheet(tgl);
@@ -434,7 +434,7 @@ test("Kursi Berbagi: berdua per kursi, pasangan berganti tiap hari", async () =>
   }
   assert.ok(hari > 20 && sama === 0, `pasangan berulang ${sama}x`);
   assert.equal(duduk, 0, "anak berbagi duduk di nomor kursi yang sama dengan kemarin");
-  assert.ok((await sheet("")).info.anggota.includes("Kiki P."));
+  assert.ok((await sheet("")).info.anggota.includes("Maya S."));
   const en = SKENARIO.find((s) => /Shared Seats/.test(s.nama));
   const r2 = await jalankanSheet(en, Date.parse(en.sekarang))("");
   assert.equal(r2.info.jumlahKursi, 4);

@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Examples in the guide, READMEs and templates use made-up names only. The Settings templates now use `Tim Kantor` / `Office Team` as the sample Subtitle.
+
 ## [1.19.2] - 2026-12-16
 
 ### Fixed
