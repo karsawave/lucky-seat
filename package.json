@@ -1,6 +1,6 @@
 {
   "name": "lucky-seat",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "private": true,
   "license": "MIT",
   "description": "Fair daily seat draws for teams, powered by Google Sheets.",

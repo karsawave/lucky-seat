@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-16
+
 ### Fixed
 
 - **Seats Together**: seat numbers after a group can be separated by semicolons too, e.g. `{Gita, Hadi, Indah, Joko} 9;8;10;11`. Before, this showed a "Can't read" error.
