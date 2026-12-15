@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-16
+
 ### Added
 
 - **Seats Together**: seat numbers after a group keep it within those seats, e.g. `{Gita, Hadi, Indah, Joko} 5-14`. The group still gets consecutive numbers, and where it sits in the range is drawn each day. Applies from **Limits Start**.
