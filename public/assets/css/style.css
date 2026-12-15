@@ -135,7 +135,10 @@ select,.cari-in{width:100%;color:var(--ink);background:var(--field);border:1px s
 /* Target sentuh: 36px di layar lebar; di HP 6 kolom × 40px (ukuran minimum jari yang disarankan). */
 .map{display:grid;grid-template-columns:repeat(var(--kol,12),1fr);gap:6px;margin-top:var(--s4)}
 /* Tab Denah: kolom mengikuti denah; denah lebar bisa digeser di HP. Baris tanpa kursi tetap setinggi tombol (lorong). */
-.map.denah{grid-template-columns:repeat(var(--kol),minmax(34px,1fr));grid-auto-rows:36px;overflow-x:auto}
+.map.denah{grid-template-columns:repeat(var(--kol),minmax(34px,1fr));grid-auto-rows:36px;overflow-x:auto;gap:0;padding:2px}
+/* Kursi yang bersebelahan di denah menempel jadi satu blok meja: sudut siku, garis bersama (margin -1px). */
+.map.denah button{height:auto;border-radius:0;margin:0 -1px -1px 0}
+.map.denah button.me,.map.denah button.peek{position:relative;z-index:1}
 /* Sel peta = tombol: ketuk untuk "intip" siapa yang duduk di kursi itu. Nonaktif sebelum hasil terbuka. */
 .map button{height:36px;padding:0;border-radius:4px;background:var(--field);border:1px solid var(--line);display:grid;place-items:center;font:500 13px var(--mono);color:var(--mute)}
 .map button:disabled{cursor:default;color:var(--mute)}
@@ -147,6 +150,7 @@ select,.cari-in{width:100%;color:var(--ink);background:var(--field);border:1px s
 @media (max-width:520px){
   .map{grid-template-columns:repeat(var(--kol-sm,6),1fr)}
   .map.denah{grid-template-columns:repeat(var(--kol),minmax(34px,1fr));grid-auto-rows:40px}
+  .map.denah button{height:auto}
   .map button{height:40px;font-size:14px}
 }
 /* Satu baris tetap (20px) → kartu tidak melompat saat teks berganti. */
