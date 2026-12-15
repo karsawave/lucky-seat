@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-15
+
 ### Fixed
 
 - With **Seats Together** set, members outside the groups were seated in Members tab order every day instead of being drawn. They are drawn again. In Option 1 this changes results from **Limits Start** on.
