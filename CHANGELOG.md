@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-16
+
 ### Fixed
 
 - Seat map with a **Layout** tab: the hover and focus border of a seat now shows on all four sides.
