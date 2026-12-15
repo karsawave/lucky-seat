@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-15
+
 ### Added
 
 - Settings: **Shared Seats** (`Kursi Berbagi`) seats the listed people two per seat, e.g. `Kiki, Lina, Maya, Nanda`. Partners change each day, avoiding the previous workday's pairs. Each pair counts as one seat. Each person picks their own name to find the shared seat.
