@@ -349,6 +349,12 @@ test("Kelompok: anggota sekelompok di kursi berurutan, sejak Batasan Mulai", asy
     } else if (!ok) pisah++;
   }
   assert.ok(pisah > 0, "sebelum Batasan Mulai hasil lama tidak disatukan");
+  // Anggota di luar kelompok tetap diacak: kursinya tidak boleh sama setiap hari (dulu ikut urutan tab Anggota).
+  const posisi = {};
+  for (const t of ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]) {
+    (await sheet(t)).hari.kursi.forEach((k) => { if (k.nama) (posisi[k.nama] = posisi[k.nama] || new Set()).add(k.no); });
+  }
+  assert.ok(["Fajar N.", "Gita P.", "Hadi W."].every((n) => posisi[n].size > 1), "anggota lain tidak pernah pindah kursi");
   // Tanpa Kursi Berdekatan: hari sebelum Batasan Mulai sama persis.
   const tanpa = { ...fx, pengaturan: fx.pengaturan.filter((r) => !/berdekatan/i.test(r[0])) };
   const b = jalankanSheet(tanpa, nowMs);

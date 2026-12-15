@@ -19,7 +19,7 @@
 
 // Versi API skrip ini (bilangan bulat). Naikkan HANYA bila isi Code.gs berubah dan admin perlu deploy ulang.
 // Website meminta minimal CODE_GS_API (version.js); bila lebih kecil, admin melihat peringatan deploy ulang.
-const API_VERSION = 10;
+const API_VERSION = 11;
 const TAB_ANGGOTA = 'Anggota';
 const TAB_PENGATURAN = 'Pengaturan';
 const TAB_RIWAYAT = 'Riwayat';
@@ -479,7 +479,8 @@ function aturKelompok(list, N, dari, tetap, batas, lewat) {
 
 // Satukan anggota sekelompok di nomor kursi berurutan. Tanpa kelompok: k apa adanya (hasil lama tidak berubah).
 // s = urutan acak pool, k = hasil pasang(). Kursi anggota terbatas tidak dipindah.
-// Urutan acak s menentukan urutan unit (kelompok, anggota lain, kursi kosong); unit diletakkan berurutan
+// Urutan unit (kelompok, anggota lain, kursi kosong) = urutan nomor kursi hasil undian k, bukan urutan s:
+// s[i] adalah kursi acak[i], jadi urutan s sama dengan urutan baris di tab Anggota. Unit diletakkan berurutan
 // dari kursi terkecil, dan kelompok yang tidak muat di sisa deret menunggu deret berikutnya.
 function rapat(s, k, acak, grup, batas) {
   if (!acak.some((a) => grup[a])) return k;
@@ -487,7 +488,7 @@ function rapat(s, k, acak, grup, batas) {
   acak.forEach((a, i) => { if (batas[a]) kunci[k[i]] = true; else milik[k[i]] = a; });
   const bebas = s.filter((no) => !kunci[no]).sort((x, y) => x - y);
   const unit = [], peta = {};
-  s.forEach((no) => {
+  s.slice().sort((x, y) => x - y).forEach((no) => {
     if (kunci[no]) return;
     const a = milik[no];
     if (!a) unit.push([null]);

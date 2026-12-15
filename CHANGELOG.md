@@ -6,6 +6,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- With **Seats Together** set, members outside the groups were seated in Members tab order every day instead of being drawn. They are drawn again. In Option 1 this changes results from **Limits Start** on.
+
+### Apps Script
+
+- Fixes the draw with Seats Together. Apps Script: create a New version in Manage deployments.
+
 ## [1.12.0] - 2026-12-15
 
 ### Added
