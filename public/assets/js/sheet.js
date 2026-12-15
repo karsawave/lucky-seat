@@ -49,7 +49,7 @@
       "layoutTooHigh": "Denah: kursi {no} melebihi jumlah kursi {n}.",
       "layoutDup": "Denah: nomor {no} tertulis di dua sel. Tulis tiap nomor sekali saja.",
       "groupRangeTooHigh": "Kelompok \"{g}\": kursi {no} melebihi jumlah kursi {n}.",
-      "groupRangeSmall": "Kelompok \"{g}\" berisi {a} orang, tapi kursi {r} tidak punya {a} kursi kosong berurutan. Perluas rentangnya atau kurangi kursi tetap/dilewati di dalamnya.",
+      "groupRangeSmall": "Kelompok \"{g}\" berisi {a} orang, tapi kursi {r} tidak punya {a} kursi kosong berurutan. Tulis tepat {a} nomor kursi, atau perluas rentangnya.",
       "skipUnreadable": "\"Kursi Dilewati\" tidak terbaca: \"{x}\". Contoh: 5, 9, 12-14",
       "skipTooHigh": "Kursi dilewati {no} melebihi jumlah kursi {n}.",
       "tooFewFree": "Anggota {a} orang, kursi yang diundi hanya {n} ({x} dilewati). Perbesar \"Jumlah Kursi\" atau kurangi \"Kursi Dilewati\".",
@@ -91,7 +91,7 @@
       "layoutTooHigh": "Layout: seat {no} is higher than the number of seats {n}.",
       "layoutDup": "Layout: seat {no} is in two cells. Write each number once.",
       "groupRangeTooHigh": "Group \"{g}\": seat {no} is higher than the number of seats {n}.",
-      "groupRangeSmall": "Group \"{g}\" has {a} people, but seats {r} have no {a} free seats in a row. Widen the range or use fewer fixed/skipped seats in it.",
+      "groupRangeSmall": "Group \"{g}\" has {a} people, but seats {r} have no {a} free seats in a row. Write exactly {a} seat numbers, or widen the range.",
       "skipUnreadable": "Can't read \"Skipped Seats\": \"{x}\". Example: 5, 9, 12-14",
       "skipTooHigh": "Skipped seat {no} is higher than the number of seats {n}.",
       "tooFewFree": "{a} members but only {n} seats to draw ({x} skipped). Increase \"Seats\" or remove some \"Skipped Seats\".",
@@ -366,9 +366,10 @@
         if (tetap[a]) throw E("groupFixed", { nama: depan[a] });
         if (batas[a]) throw E("groupLimit", { nama: depan[a] });
       });
-      if (isi[g].length > panjang) throw E("groupTooBig", { g: label[g], a: isi[g].length, n: panjang });
-      // Rentang kursi: harus ada deret kosong (di luar kursi tetap & dilewati) sepanjang kelompok.
-      if (izin[g]) {
+      if (!izin[g] && isi[g].length > panjang) throw E("groupTooBig", { g: label[g], a: isi[g].length, n: panjang });
+      // Rentang kursi: jumlah kursi kosong (di luar kursi tetap & dilewati) = jumlah anggota → tepat kursi itu,
+      // boleh tidak berurutan (mis. blok 2×2 di denah: 15;16;23;24). Selain itu harus ada deret kosong sepanjang kelompok.
+      if (izin[g] && izin[g].filter((no) => terpakai.indexOf(no) < 0).length !== isi[g].length) {
         let p = 0, d = 0;
         for (let i = 1; i <= N; i++) { d = izin[g].indexOf(i) >= 0 && terpakai.indexOf(i) < 0 ? d + 1 : 0; if (d > p) p = d; }
         if (isi[g].length > p) throw E("groupRangeSmall", { g: label[g], a: isi[g].length, r: (dari[+g.slice(1)] || {}).teks });
@@ -404,6 +405,14 @@
     if (izin) unit.slice().forEach((u) => {
       const boleh = u[0] && izin[grup[u[0]]];
       if (!boleh) return;
+      // Nomor yang ditulis pas untuk seluruh kelompok → kelompok bertukar tempat di kursi itu saja.
+      const pas = bebas.filter((no) => boleh.indexOf(no) >= 0);
+      if (pas.length === u.length) {
+        u.forEach((a, y) => (dapat[a] = pas[y]));
+        unit.splice(unit.indexOf(u), 1);
+        bebas = bebas.filter((no) => pas.indexOf(no) < 0);
+        return;
+      }
       const calon = bebas.filter((no, x) => u.every((_, y) => bebas[x + y] === no + y && boleh.indexOf(no + y) >= 0));
       if (!calon.length) return;
       const mulai = calon[k[acak.indexOf(u[0])] % calon.length];
