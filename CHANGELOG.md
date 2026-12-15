@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-16
+
 ### Added
 
 - Optional **Layout** tab (`Denah`): type seat numbers in cells where they sit in the room, and the seat map on the draw page follows that layout. Empty cells are aisles, and `0` keeps an otherwise empty row or column as a gap. Seats missing from the layout show below it. The draw doesn't change.
