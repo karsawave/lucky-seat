@@ -505,6 +505,11 @@ test("Kelompok dengan rentang kursi: pesan error", async () => {
   await cek("{Andi, Budi} 5-7", /Group "Andi, Budi": seat 7 is higher than the number of seats 6/);
   await cek("{Andi, Budi, Citra} 1, 2, 4", /has 3 people, but seats 1, 2, 4 have no 3 free seats in a row/);
   await cek("{Andi, Budi} 1-x", /Can't read "Seats Together"/);
+  // Titik koma juga pemisah nomor; kelompok seukuran rentang hanya bertukar tempat di kursi itu.
+  const pas = ubah("{Andi, Budi, Citra, Dewi} 3;2;4;5");
+  for (const r of [await jalankanSheet(pas, nowMs)(""), jalankanGs(pas, nowMs).panggil("")]) {
+    assert.deepEqual(["Andi", "Budi", "Citra", "Dewi"].map((n) => r.hari.kursi.find((k) => k.nama === n).no).sort(), [2, 3, 4, 5]);
+  }
 });
 
 for (const fx of SKENARIO) {

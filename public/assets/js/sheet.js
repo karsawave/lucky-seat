@@ -321,7 +321,7 @@
   // "{Adi, Budi, Citra} {Dewi, Eko}" → [["Adi","Budi","Citra"], ["Dewi","Eko"]]. Satu {} = satu kelompok.
   function bacaDekat(s) {
     const out = [];
-    const sisa = s.replace(/\{([^{}]*)\}([\s\d,–-]*\d)?/g, (x, isi, no) => {
+    const sisa = s.replace(/\{([^{}]*)\}([\s\d,;–-]*\d)?/g, (x, isi, no) => {
       const nama = isi.split(/\s*[,;&]\s*/).map((n) => n.trim()).filter(Boolean);
       if (nama.length < 2) throw E("groupUnreadable", { x });
       // Nomor setelah } = kursi yang boleh dipakai kelompok ini, format seperti Kursi Dilewati: {Adi, Budi} 5-14
