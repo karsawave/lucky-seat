@@ -222,6 +222,22 @@ const SKENARIO = [
     pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Seats", "6"], ["Seats Together", "{Andi, Budi} {Dewi, Eko}"], ["Key", "K-grp"]],
   },
   {
+    nama: "kursi berbagi: 5 magang berdua per kursi, pasangan berganti, dengan kursi tetap",
+    sekarang: "2026-12-09T03:00:00Z",
+    tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-bagi",
+    anggota: [["nama", "panggilan"], ["Adi Nugroho", ""], ["Budi Santoso", ""], ["Citra Lestari", ""], ["Kiki Putri", ""], ["Dewi Anggraini", ""],
+      ["Maya Rahman", ""], ["Nanda Maulana", ""], ["Ratna Dewi", "Nana"]],
+    pengaturan: [["pengaturan", "nilai"], ["Tanggal Mulai", "'2026-11-02"], ["Jumlah Kursi", "6"], ["Kursi Tetap", "Adi: 1"],
+      ["Kursi Berbagi", "{Kiki, Dewi A., Maya; Nanda & Tya}"], ["Kunci", "K-bagi"]],
+  },
+  {
+    nama: "Shared Seats (EN) tanpa Seats",
+    sekarang: "2026-11-25T03:00:00Z",
+    tabAnggota: "Members", tabPengaturan: "Settings", kunci: "K-shr",
+    anggota: [["name"], ["Andi"], ["Budi"], ["Citra"], ["Dewi"], ["Eko"], ["Fajar"]],
+    pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Shared Seats", "Citra, Dewi, Eko, Fajar"], ["Key", "K-shr"]],
+  },
+  {
     nama: "error: kursi terbatas tidak bisa dipenuhi",
     sekarang: "2026-11-25T03:00:00Z",
     tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-mustahil",
@@ -354,6 +370,42 @@ test("Kelompok: pesan error", async () => {
   await cek(ubah([["Seats Together", "{Andi}"]]), /Can't read "Seats Together"/);
   await cek(ubah([["Seats Together", "Andi, Budi"]]), /Can't read "Seats Together": "Andi, Budi"/);
   await cek(ubah([["Seats Together", "{Andi, Budi} Citra"]]), /Can't read "Seats Together": "Citra"/);
+});
+
+test("Kursi Berbagi: berdua per kursi, pasangan berganti tiap hari", async () => {
+  const fx = SKENARIO.find((s) => /kursi berbagi:/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const sheet = jalankanSheet(fx, nowMs), magang = ["Kiki P.", "Dewi A.", "Maya R.", "Nanda M.", "Nana"];
+  let lalu = null, sama = 0, hari = 0;
+  for (let t = Date.parse("2026-11-02T00:00:00Z"); t <= nowMs; t += 86400000) {
+    const tgl = new Date(t).toISOString().slice(0, 10), r = await sheet(tgl);
+    if (!r.hari.buka || r.hari.tgl !== tgl) continue; // akhir pekan = hasil Jumat
+    hari++;
+    assert.equal(r.hari.kursi[0].nama, "Adi N.");
+    const isi = r.hari.kursi.filter((k) => k.isi);
+    assert.equal(isi.length, 2, r.hari.tgl);
+    isi.forEach((k) => assert.equal(k.nama, k.isi.join(" & ")));
+    const semua = r.hari.kursi.flatMap((k) => k.isi || (k.nama ? [k.nama] : []));
+    assert.deepEqual(semua.filter((n) => magang.includes(n)).sort(), [...magang].sort());
+    const pas = isi.map((k) => [...k.isi].sort().join("+"));
+    if (lalu) sama += pas.filter((p) => lalu.includes(p)).length;
+    lalu = pas;
+  }
+  assert.ok(hari > 20 && sama === 0, `pasangan berulang ${sama}x`);
+  assert.ok((await sheet("")).info.anggota.includes("Kiki P."));
+  const en = SKENARIO.find((s) => /Shared Seats/.test(s.nama));
+  const r2 = await jalankanSheet(en, Date.parse(en.sekarang))("");
+  assert.equal(r2.info.jumlahKursi, 4);
+});
+
+test("Kursi Berbagi: pesan error", async () => {
+  const fx = SKENARIO.find((s) => /Shared Seats/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const ubah = (pengaturan) => ({ ...fx, pengaturan: fx.pengaturan.concat(pengaturan) });
+  const cek = async (f, re) => assert.match((await jalankanSheet(f, nowMs)("")).error, re);
+  await cek(ubah([["Shared Seats", "Citra, Zed"]]), /Shared Seats: name "Zed" is not in the Members/);
+  await cek(ubah([["Shared Seats", "Citra, Dewi, citra"]]), /citra is listed twice/);
+  await cek(ubah([["Shared Seats", "Citra"]]), /at least 2 names/);
+  await cek(ubah([["Fixed Seats", "Dewi: 1"]]), /Dewi is in Shared Seats/);
+  await cek(ubah([["Seats", "3"]]), /4 members but only 3 seats/);
 });
 
 for (const fx of SKENARIO) {

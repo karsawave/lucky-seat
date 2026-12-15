@@ -383,7 +383,9 @@ async function panggilScript(id, tgl) {
   let sortBy = "no";
   let nama = store.get("ls-nama") || "";
   if (!I.anggota.includes(nama)) nama = "";
-  const kursiSaya = () => { const s = H.kursi && H.kursi.find((k) => k.nama === nama); return s ? s.no : null; };
+  // Kursi Berbagi: satu kursi berisi beberapa orang (k.isi) → cocokkan per orang.
+  const milikSaya = (k) => !!nama && (k.nama === nama || (!!k.isi && k.isi.includes(nama)));
+  const kursiSaya = () => { const s = H.kursi && H.kursi.find(milikSaya); return s ? s.no : null; };
   const kunciBuka = () => `ls-buka-${H.tgl}`;
   const otomatis = () => I.caraAmbil === "otomatis";
   // Cara Ambil (tab Pengaturan): Otomatis → hasil langsung terlihat di jam undian.
@@ -465,9 +467,9 @@ async function panggilScript(id, tgl) {
     const k = H.kursi[no - 1];
     if (k.nama) {
       intip = null;
-      if (k.nama === nama) return;
+      if (milikSaya(k)) return;
       // Nama di kursi ini sudah terlihat di peta → anggap sudah terbuka, tanpa tombol "Ambil nomor" lagi.
-      nama = k.nama; $("nama").value = nama; store.set(kunciSaya(), "1");
+      nama = k.isi ? k.isi[0] : k.nama; $("nama").value = nama; store.set(kunciSaya(), "1");
       render(); renderKursi(true);
       return;
     }
@@ -518,7 +520,7 @@ async function panggilScript(id, tgl) {
     let L = H.kursi;
     if (sortBy === "nama") L = [...L].sort((a, b) => (!a.nama) - (!b.nama) || (a.nama && b.nama ? a.nama.localeCompare(b.nama, T.lang) : a.no - b.no));
     $("daftar").innerHTML = L.map((s) =>
-      `<li class="${s.nama ? "" : "kosong"} ${s.nama && s.nama === nama ? "me" : ""} ${s.no === intip ? "peek" : ""}"><span class="no">${pad2(s.no)}</span><span class="nm">${s.nama ? esc(s.nama) : t(s.lewat ? "skipped" : "empty")}</span>${s.tetap ? tagTetap() : ""}</li>`
+      `<li class="${s.nama ? "" : "kosong"} ${s.nama && milikSaya(s) ? "me" : ""} ${s.no === intip ? "peek" : ""}"><span class="no">${pad2(s.no)}</span><span class="nm">${s.nama ? esc(s.nama) : t(s.lewat ? "skipped" : "empty")}</span>${s.tetap ? tagTetap() : ""}</li>`
     ).join("");
   }
 

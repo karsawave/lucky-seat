@@ -180,6 +180,7 @@ All settings live in the **`Settings`** tab, column B:
 | **Skipped Seats** | `5, 9, 12-14` | Seat numbers left out of the draw, always empty | ⚠️ Changes all results* |
 | **Limited Seats** | `Adi {8, 18, 23-24}; Budi {1-5}` | Members who may only get these seats | ✅ With **Limits Start** |
 | **Seats Together** | `{Adi, Budi, Citra} {Dewi, Eko}` | Each group gets consecutive seat numbers. Where the group sits is still drawn each day | ✅ With **Limits Start** |
+| **Shared Seats** | `Kiki, Lina, Maya, Nanda` | Two people per seat, with a new partner each day. Each pair counts as one seat in **Seats** | ⚠️ Changes past results (Option 1) |
 | **Limits Start** | `'2026-11-24` | First day Limited Seats and Seats Together apply. Earlier days keep their results. Empty = from Start Date | ✅ Set it to a future day |
 | **Key** | `MyTeam-x8Qp2` | Secret text for the shuffle (Option 1 only) | ⛔ Not after it starts |
 

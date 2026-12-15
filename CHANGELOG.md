@@ -6,6 +6,15 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Settings: **Shared Seats** (`Kursi Berbagi`) seats the listed people two per seat, e.g. `Kiki, Lina, Maya, Nanda`. Partners change each day, avoiding the previous workday's pairs. Each pair counts as one seat. Each person picks their own name to find the shared seat.
+- Guide: how to let two people share one seat.
+
+### Apps Script
+
+- Supports Shared Seats. Apps Script: create a New version in Manage deployments.
+
 ## [1.11.1] - 2026-12-09
 
 ### Added
