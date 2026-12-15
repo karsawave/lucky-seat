@@ -6,6 +6,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Shared Seats**: people who share a seat now also avoid the seat number they had on the previous workday, like everyone else. In Option 1 this changes past results of days with Shared Seats.
+
+### Apps Script
+
+- Shared Seats avoid the previous seat number. Apps Script: create a New version in Manage deployments.
+
 ## [1.13.0] - 2026-12-15
 
 ### Fixed

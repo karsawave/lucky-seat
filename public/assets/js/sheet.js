@@ -555,22 +555,27 @@
       // hitung berurutan dari awal; hindari kursi sama dengan hari kerja sebelumnya
       const semua = Array.from({ length: N }, (_, i) => i + 1);
       const terpakai = Object.values(tetap).concat(lewat), pool = semua.filter((no) => !terpakai.includes(no));
-      let prev = null, hasil = null, lalu = {}, pasangan = [];
+      let prev = null, hasil = null, lalu = {}, pasangan = [], kursiLalu = {};
+      // Ulangan kursi kemarin: anggota biasa per indeks; unit berbagi per orang di dalam pasangannya.
+      const ulang = (a, i, k) => (a[0] === "\u0000" ? pasangan[+a.slice(2)].filter((x) => kursiLalu[x] === k[i]).length : +(prev[i] === k[i]));
       for (let t = S.tanggalMulai; t <= tgl; t = geser(t, 1)) {
         if (!isKerja(t)) continue;
         // Kursi Terbatas & Kelompok hanya berlaku sejak "Batasan Mulai" → hari sebelumnya tidak berubah.
         const mulai = t >= S.batasMulai, b = mulai ? batas : {}, g = mulai ? grup : {};
+        // Pasangan berbagi ditentukan dulu, supaya undian kursi bisa menghindari kursi kemarin per orang.
+        if (bagi.length) pasangan = pasangkan(bagi, S.kunci, t, lalu);
         let best = null, skorBest = Infinity;
         for (let n = 0; n < 60 && skorBest > 0; n++) {
           const s = shuffle(pool, `${S.kunci}|${t}|${n}`);
           const k = rapat(s, pasang(s, acak, b), acak, g, b);
-          const skor = prev ? acak.filter((a, i) => a[0] !== "\u0000" && prev[i] === k[i]).length : 0;
+          const skor = prev ? acak.reduce((j, a, i) => j + ulang(a, i, k), 0) : 0;
           if (skor < skorBest) { best = k; skorBest = skor; }
         }
         prev = hasil = best;
         if (bagi.length) {
-          pasangan = pasangkan(bagi, S.kunci, t, lalu); lalu = {};
+          lalu = {}; kursiLalu = {};
           pasangan.forEach((q) => { if (q.length > 1) { lalu[q[0]] = q[1]; lalu[q[1]] = q[0]; } });
+          acak.forEach((a, i) => { if (a[0] === "\u0000") pasangan[+a.slice(2)].forEach((x) => (kursiLalu[x] = best[i])); });
         }
       }
       const depan = namaDepan(anggota, petaPanggilan(ikut));

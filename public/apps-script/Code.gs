@@ -19,7 +19,7 @@
 
 // Versi API skrip ini (bilangan bulat). Naikkan HANYA bila isi Code.gs berubah dan admin perlu deploy ulang.
 // Website meminta minimal CODE_GS_API (version.js); bila lebih kecil, admin melihat peringatan deploy ulang.
-const API_VERSION = 11;
+const API_VERSION = 12;
 const TAB_ANGGOTA = 'Anggota';
 const TAB_PENGATURAN = 'Pengaturan';
 const TAB_RIWAYAT = 'Riwayat';
@@ -243,17 +243,19 @@ function undi(tgl, kunci, anggota, tetap, N, prev, lewat, batas, grup, bagi) {
   // Unit kursi berbagi ("\u0000B0", ...) diundi seperti anggota biasa, di akhir daftar → tanpa berbagi hasil tidak berubah.
   const unit = []; for (let i = 0; i < Math.ceil(bagi.length / 2); i++) unit.push('\u0000B' + i);
   const acak = anggota.filter((a) => !tetap[a] && bagi.indexOf(a) < 0).concat(unit);
+  // Pasangan berbagi ditentukan dulu. Rekan sekursi kemarin dibaca dari arsip: sesama anggota berbagi di kursi yang sama.
+  const lalu = {};
+  if (prev) bagi.forEach((a) => bagi.forEach((b) => { if (a !== b && prev[a] && prev[a] === prev[b]) lalu[a] = b; }));
+  const pasangan = bagi.length ? pasangkan(bagi, kunci, tgl, lalu) : [];
+  // Ulangan kursi kemarin: anggota biasa per nama; unit berbagi per orang di dalam pasangannya.
+  const ulang = (a, i, k) => (a[0] === '\u0000' ? pasangan[+a.slice(2)].filter((x) => prev[x] === k[i]).length : +(prev[a] === k[i]));
   let best = null, skorBest = Infinity;
   for (let n = 0; n < 60 && skorBest > 0; n++) {
     const s = shuffle(pool, kunci + '|' + tgl + '|' + n);
     const k = rapat(s, pasang(s, acak, batas || {}), acak, grup || {}, batas || {});
-    const skor = prev ? acak.filter((a, i) => prev[a] === k[i]).length : 0;
+    const skor = prev ? acak.reduce((j, a, i) => j + ulang(a, i, k), 0) : 0;
     if (skor < skorBest) { best = k; skorBest = skor; }
   }
-  // Rekan sekursi kemarin dibaca dari arsip: sesama anggota berbagi di nomor kursi yang sama.
-  const lalu = {};
-  if (prev) bagi.forEach((a) => bagi.forEach((b) => { if (a !== b && prev[a] && prev[a] === prev[b]) lalu[a] = b; }));
-  const pasangan = bagi.length ? pasangkan(bagi, kunci, tgl, lalu) : [];
   const peta = {};
   acak.forEach((a, i) => (a[0] === '\u0000' ? pasangan[+a.slice(2)] : [a]).forEach((n) => (peta[n] = best[i])));
   Object.keys(tetap).forEach((a) => (peta[a] = tetap[a]));
