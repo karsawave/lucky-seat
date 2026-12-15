@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-16
+
 ### Fixed
 
 - **Seats Together**: when a group lists exactly as many seats as it has people, it uses those seats even if the numbers aren't consecutive, e.g. a 2×2 desk block `{Gita, Hadi, Indah, Joko} 15;16;23;24`. Before, this showed an error.
