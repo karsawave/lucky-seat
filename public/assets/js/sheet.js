@@ -45,6 +45,8 @@
       "shareDup": "Kursi Berbagi: {nama} tertulis dua kali.",
       "shareFew": "Kursi Berbagi butuh minimal 2 nama.",
       "shareConflict": "{nama} ada di Kursi Berbagi dan juga punya kursi tetap, terbatas, atau berdekatan. Pilih salah satu.",
+      "layoutTooHigh": "Denah: kursi {no} melebihi jumlah kursi {n}.",
+      "layoutDup": "Denah: nomor {no} tertulis di dua sel. Tulis tiap nomor sekali saja.",
       "skipUnreadable": "\"Kursi Dilewati\" tidak terbaca: \"{x}\". Contoh: 5, 9, 12-14",
       "skipTooHigh": "Kursi dilewati {no} melebihi jumlah kursi {n}.",
       "tooFewFree": "Anggota {a} orang, kursi yang diundi hanya {n} ({x} dilewati). Perbesar \"Jumlah Kursi\" atau kurangi \"Kursi Dilewati\".",
@@ -83,6 +85,8 @@
       "shareDup": "Shared Seats: {nama} is listed twice.",
       "shareFew": "Shared Seats needs at least 2 names.",
       "shareConflict": "{nama} is in Shared Seats and also has a fixed, limited or together seat. Keep one.",
+      "layoutTooHigh": "Layout: seat {no} is higher than the number of seats {n}.",
+      "layoutDup": "Layout: seat {no} is in two cells. Write each number once.",
       "skipUnreadable": "Can't read \"Skipped Seats\": \"{x}\". Example: 5, 9, 12-14",
       "skipTooHigh": "Skipped seat {no} is higher than the number of seats {n}.",
       "tooFewFree": "{a} members but only {n} seats to draw ({x} skipped). Increase \"Seats\" or remove some \"Skipped Seats\".",
@@ -146,8 +150,9 @@
   }
   const urlTab = (id, tab) => `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`;
 
-  function parseRows(text) {
-    const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  // utuh = true: baris kosong ikut dipertahankan (posisi baris di tab Denah penting).
+  function parseRows(text, utuh) {
+    const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => utuh || l.trim());
     if (!lines.length) return [];
     const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ";" : ",";
     return lines.map((l) => {
@@ -421,6 +426,30 @@
     return best;
   }
 
+  // Tab Denah: nomor kursi ditulis di sel sesuai letaknya di ruangan. Sel kosong = lorong; teks lain diabaikan.
+  // Baris/kolom tanpa angka sama sekali dibuang: gviz (Opsi 1) selalu membuang baris kosong, jadi Code.gs ikut.
+  // Angka 0 = ruang kosong yang dipertahankan (mis. lorong antar-blok meja).
+  // → { baris, kolom, sel: [[r, c, no], ...] } (r, c mulai 1, tepi kosong dibuang), atau null bila tanpa nomor.
+  // Hanya untuk tampilan peta; undian tidak membacanya.
+  function bacaDenah(rows, N) {
+    const sel = [], ada = {}, br = [], kl = [];
+    rows.forEach((r, i) => r.forEach((v, j) => { if (/^\d+$/.test(String(v).trim())) { br[i] = true; kl[j] = true; } }));
+    const urut = (x) => { const m = []; let n = 0; x.forEach((y, i) => (m[i] = n++)); return m; };
+    const ub = urut(br), uk = urut(kl);
+    rows.forEach((r, i) => r.forEach((v, j) => {
+      const m = String(v).trim().match(/^0*(\d+)$/);
+      if (!m || +m[1] < 1) return;
+      const no = +m[1];
+      if (no > N) throw E("layoutTooHigh", { no: no, n: N });
+      if (ada[no]) throw E("layoutDup", { no: no });
+      ada[no] = true; sel.push([ub[i], uk[j], no]);
+    }));
+    if (!sel.length) return null;
+    const r0 = Math.min(...sel.map((s) => s[0])), c0 = Math.min(...sel.map((s) => s[1]));
+    sel.forEach((s) => { s[0] -= r0 - 1; s[1] -= c0 - 1; });
+    return { baris: Math.max(...sel.map((s) => s[0])), kolom: Math.max(...sel.map((s) => s[1])), sel: sel };
+  }
+
   // "2026-11-24" atau "24/11/2026" → "2026-11-24"; lainnya "".
   function bacaTgl(s) {
     let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
@@ -511,15 +540,16 @@
   }
   const muat = {}; // cache per sheet
   async function data(id) {
-    if (!muat[id]) muat[id] = Promise.all([ambilTab(id, ["Anggota", "Members"], true), ambilTab(id, ["Pengaturan", "Settings"], false)])
-      .then(([a, s]) => ({ anggota: bacaAnggota(parseRows(a)), S: pengaturan(parseRows(s), id) }))
+    // Tab yang tidak ada dikembalikan gviz sebagai tab pertama → Denah yang isinya sama dengan Anggota/Pengaturan = tidak ada.
+    if (!muat[id]) muat[id] = Promise.all([ambilTab(id, ["Anggota", "Members"], true), ambilTab(id, ["Pengaturan", "Settings"], false), ambilTab(id, ["Denah", "Layout"], false)])
+      .then(([a, s, d]) => ({ anggota: bacaAnggota(parseRows(a)), S: pengaturan(parseRows(s), id), denah: d && d !== a && d !== s ? parseRows(d, true) : [] }))
       .catch((e) => { delete muat[id]; throw e; });
     return muat[id];
   }
 
   // Bentuk hasil sama dengan Apps Script: { ok, info, hari }
   async function panggilSheet(id, tglMinta) {
-    const { anggota: daftar, S } = await data(id);
+    const { anggota: daftar, S, denah: barisDenah } = await data(id);
     const ikut = daftar.filter((a) => !a.abai), anggota = ikut.map((a) => a.nama);
     if (!anggota.length) throw E("membersEmpty");
     const ganda = anggota.filter((n, i) => anggota.indexOf(n) !== i);
@@ -534,6 +564,7 @@
     Object.keys(tetap).forEach((a) => { if (lewat.includes(tetap[a])) throw E("fixedSkipped", { no: tetap[a], nama: a }); });
     const batas = aturBatas(ikut, N, S.kursiBatas, tetap, lewat);
     const grup = aturKelompok(ikut, N, S.kursiDekat, tetap, batas, lewat);
+    const denah = bacaDenah(barisDenah, N);
     const depan0 = namaDepan(anggota, petaPanggilan(ikut));
     bagi.forEach((a) => { if (tetap[a] || batas[a] || grup[a]) throw E("shareConflict", { nama: depan0[a] }); });
 
@@ -603,7 +634,7 @@
         bukaBerikutMs: msZona(S.Z, berikut, S.jamUndian, S.menitUndian),
         zonaLabel: labelZona(S.Z, msZona(S.Z, berikut, S.jamUndian, S.menitUndian)),
         zonaOffset: offsetMenit(S.Z, msZona(S.Z, berikut, S.jamUndian, S.menitUndian)),
-        anggota: Object.values(namaDepan(anggota, petaPanggilan(ikut))).sort((a, b) => a.localeCompare(b, "id")), jumlahKursi: N,
+        anggota: Object.values(namaDepan(anggota, petaPanggilan(ikut))).sort((a, b) => a.localeCompare(b, "id")), jumlahKursi: N, denah,
       },
       hari: { tgl, nomor, buka, prev: prev >= S.tanggalMulai ? prev : null, next: tgl < aktif ? kerjaDekat(tgl, 1) : tgl === aktif ? berikut : null, kursi,
         // Daftar Dibuka (mode Manual): saat daftar lengkap terbuka untuk semua orang. null = tidak diatur.

@@ -454,12 +454,22 @@ async function panggilScript(id, tgl) {
   function renderMap(no) {
     const N = I.jumlahKursi, map = $("map"), buka = !!H.kursi && terbuka();
     if (!buka) intip = null;
-    map.style.setProperty("--kol", Math.min(12, N));
-    map.style.setProperty("--kol-sm", Math.min(6, N));
+    // Tab Denah (opsional): tiap kursi di baris/kolom sesuai letaknya di ruangan.
+    // Kursi yang tidak tertulis di denah diletakkan di bawahnya, setelah satu baris jarak.
+    const D = I.denah, pos = {};
+    if (D) {
+      D.sel.forEach(([r, c, x]) => (pos[x] = [r, c]));
+      let j = 0;
+      for (let x = 1; x <= N; x++) if (!pos[x]) { pos[x] = [D.baris + 2 + Math.floor(j / D.kolom), 1 + (j % D.kolom)]; j++; }
+    }
+    map.classList.toggle("denah", !!D);
+    map.style.setProperty("--kol", D ? D.kolom : Math.min(12, N));
+    map.style.setProperty("--kol-sm", D ? D.kolom : Math.min(6, N));
     map.innerHTML = Array.from({ length: N }, (_, i) => {
       const k = buka ? H.kursi[i] : null;
       const cls = [i + 1 === no ? "me" : "", k && k.tetap ? "t" : "", i + 1 === intip ? "peek" : ""].filter(Boolean).join(" ");
-      return `<button type="button" data-no="${i + 1}" class="${cls}"${buka ? ` aria-label="${esc(teksKursi(k))}" aria-pressed="${i + 1 === intip}"` : " disabled"}>${pad2(i + 1)}</button>`;
+      const letak = D ? ` style="grid-row:${pos[i + 1][0]};grid-column:${pos[i + 1][1]}"` : "";
+      return `<button type="button" data-no="${i + 1}" class="${cls}"${letak}${buka ? ` aria-label="${esc(teksKursi(k))}" aria-pressed="${i + 1 === intip}"` : " disabled"}>${pad2(i + 1)}</button>`;
     }).join("");
     $("mapInfo").textContent = !buka ? (no ? teksKursi(H.kursi[no - 1]) : "") : intip ? teksKursi(H.kursi[intip - 1]) : no ? teksKursi(H.kursi[no - 1]) : t("mapHint");
   }

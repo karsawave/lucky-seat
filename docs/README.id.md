@@ -186,6 +186,8 @@ Semua pengaturan ada di tab **`Pengaturan`**, kolom B:
 
 \* Khusus Opsi 1: hasil undian dihitung ulang dari pengaturan, jadi hasil hari-hari sebelumnya ikut berubah.
 
+**Peta kursi sesuai denah (opsional).** Buat tab `Denah` (atau `Layout`), lalu ketik nomor kursi di sel sesuai letaknya di ruangan. Sel kosong = lorong. Baris atau kolom yang seluruhnya kosong dihapus, jadi isi `0` untuk mempertahankan jarak. Peta kursi di halaman undian lalu mengikuti denah ini. Hasil undian tidak berubah. Contoh: `templates/id/Denah-ID.csv`.
+
 ## Cara pakai (untuk anggota)
 
 1. Buka **link undangan** dari admin di grup WhatsApp.

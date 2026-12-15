@@ -52,6 +52,7 @@ function jalankanGs(fx, nowMs) {
   const tabs = {
     [fx.tabAnggota]: fx.anggota,
     [fx.tabPengaturan]: fx.pengaturan,
+    ...(fx.denah ? { [fx.tabDenah || "Denah"]: fx.denah } : {}),
   };
   const sheet = (rows) => ({
     getLastRow: () => rows.length,
@@ -88,13 +89,14 @@ function jalankanGs(fx, nowMs) {
 // ---------- Opsi 1: jalankan sheet.js dengan fetch palsu ----------
 const csv = (rows) => rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
 function jalankanSheet(fx, nowMs) {
-  const isi = { [fx.tabAnggota]: csv(fx.anggota), [fx.tabPengaturan]: csv(fx.pengaturan) };
+  const isi = { [fx.tabAnggota]: csv(fx.anggota), [fx.tabPengaturan]: csv(fx.pengaturan), ...(fx.denah ? { [fx.tabDenah || "Denah"]: csv(fx.denah) } : {}) };
   const ctx = vm.createContext({
     Date: fixedDate(nowMs), Intl, console,
     location: { protocol: "https:" },
     fetch: async (url) => {
       const tab = new URL(url).searchParams.get("sheet");
-      const t = isi[tab];
+      // gviz asli: tab yang tidak ada → isi tab pertama (fx.gvizAsli).
+      const t = isi[tab] ?? (fx.gvizAsli ? isi[fx.tabAnggota] : undefined);
       return t == null ? { ok: false, text: async () => "<html>" } : { ok: true, text: async () => t };
     },
   });
@@ -236,6 +238,25 @@ const SKENARIO = [
     tabAnggota: "Members", tabPengaturan: "Settings", kunci: "K-shr",
     anggota: [["name"], ["Andi"], ["Budi"], ["Citra"], ["Dewi"], ["Eko"], ["Fajar"]],
     pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Shared Seats", "Budi, Citra, Dewi, Eko, Fajar"], ["Key", "K-shr"]],
+  },
+  {
+    nama: "denah: tab Denah dengan lorong, baris 0, baris tanpa angka & judul",
+    sekarang: "2026-11-25T03:00:00Z",
+    tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-denah",
+    anggota: [["nama"], ...Array.from({ length: 24 }, (_, i) => ["Orang " + (i + 1)])],
+    pengaturan: [["pengaturan", "nilai"], ["Tanggal Mulai", "'2026-11-02"], ["Jumlah Kursi", "28"], ["Kunci", "K-denah"]],
+    denah: [["Denah lantai 2", "", "", "", "", "", "", ""],
+      ["", 25, 26, "", "", 1, 2, ""], ["", 27, 28, "", "", "", "", ""], ["", "", "", "", "", "", "", 3],
+      ["", 9, 8, 7, 6, 5, "", 4], ["", 10, 11, 12, 13, 14, "", ""], ["", 0, "", "", "", "", "", ""], ["Tanpa angka", "", "", "", "", "", "", ""],
+      ["", 15, 16, 17, 18, 19, "", ""], ["", 24, 23, 22, 21, 20, "", ""]],
+  },
+  {
+    nama: "Layout (EN), kursi tidak lengkap",
+    sekarang: "2026-11-25T03:00:00Z",
+    tabAnggota: "Members", tabPengaturan: "Settings", tabDenah: "Layout", kunci: "K-lay",
+    anggota: [["name"], ["Andi"], ["Budi"], ["Citra"]],
+    pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Seats", "4"], ["Key", "K-lay"]],
+    denah: [["2", "", "1"]],
   },
   {
     nama: "error: kursi terbatas tidak bisa dipenuhi",
@@ -419,6 +440,33 @@ test("Kursi Berbagi: pesan error", async () => {
   await cek(ubah([["Shared Seats", "Citra"]]), /at least 2 names/);
   await cek(ubah([["Fixed Seats", "Dewi: 1"]]), /Dewi is in Shared Seats/);
   await cek(ubah([["Seats", "3"]]), /4 members but only 3 seats/);
+});
+
+test("Denah: posisi dari tab, tepi kosong dibuang; tanpa tab = null", async () => {
+  const fx = SKENARIO.find((s) => /denah:/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const d = (await jalankanSheet(fx, nowMs)("")).info.denah;
+  assert.equal(d.baris, 8); assert.equal(d.kolom, 7); assert.equal(d.sel.length, 28);
+  const di = (no) => d.sel.find((x) => x[2] === no).slice(0, 2);
+  assert.deepEqual(di(25), [1, 1]); assert.deepEqual(di(2), [1, 6]); assert.deepEqual(di(3), [3, 7]);
+  assert.deepEqual(di(15), [7, 1]); assert.deepEqual(di(20), [8, 5]);
+  const en = SKENARIO.find((s) => /Layout \(EN\)/.test(s.nama));
+  // Kolom tanpa angka dibuang (sama seperti gviz membuang baris kosong); 0 mempertahankannya.
+  assert.deepEqual((await jalankanSheet(en, nowMs)("")).info.denah, { baris: 1, kolom: 2, sel: [[1, 1, 2], [1, 2, 1]] });
+  assert.deepEqual((await jalankanSheet({ ...en, denah: [["2", "0", "1"]] }, nowMs)("")).info.denah, { baris: 1, kolom: 3, sel: [[1, 1, 2], [1, 3, 1]] });
+  const dasar = SKENARIO[0];
+  assert.equal((await jalankanSheet(dasar, nowMs)("")).info.denah, null);
+  // gviz asli mengembalikan tab pertama untuk tab yang tidak ada: jangan dibaca sebagai denah.
+  assert.equal((await jalankanSheet({ ...dasar, gvizAsli: true }, nowMs)("")).info.denah, null);
+});
+
+test("Denah: pesan error", async () => {
+  const fx = SKENARIO.find((s) => /Layout \(EN\)/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const cek = async (denah, re) => {
+    assert.match((await jalankanSheet({ ...fx, denah }, nowMs)("")).error, re);
+    assert.match(jalankanGs({ ...fx, denah }, nowMs).panggil("").error, re);
+  };
+  await cek([["1", "5"]], /Layout: seat 5 is higher than the number of seats 4/);
+  await cek([["1", "1"]], /Layout: seat 1 is in two cells/);
 });
 
 for (const fx of SKENARIO) {

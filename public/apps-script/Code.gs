@@ -19,10 +19,11 @@
 
 // Versi API skrip ini (bilangan bulat). Naikkan HANYA bila isi Code.gs berubah dan admin perlu deploy ulang.
 // Website meminta minimal CODE_GS_API (version.js); bila lebih kecil, admin melihat peringatan deploy ulang.
-const API_VERSION = 13;
+const API_VERSION = 14;
 const TAB_ANGGOTA = 'Anggota';
 const TAB_PENGATURAN = 'Pengaturan';
 const TAB_RIWAYAT = 'Riwayat';
+const TAB_DENAH = 'Denah';
 // Kursi Berbagi: pasangan dari sekian hari kerja sebelumnya dihindari (4 → tidak berulang dalam 5 hari kerja).
 const JEDA_PASANGAN = 4;
 // Zona waktu resmi tim: diisi dari baris "Zona Waktu" di Pengaturan (default WIB).
@@ -68,6 +69,8 @@ const PESAN = {
     "shareDup": "Kursi Berbagi: {nama} tertulis dua kali.",
     "shareFew": "Kursi Berbagi butuh minimal 2 nama.",
     "shareConflict": "{nama} ada di Kursi Berbagi dan juga punya kursi tetap, terbatas, atau berdekatan. Pilih salah satu.",
+    "layoutTooHigh": "Denah: kursi {no} melebihi jumlah kursi {n}.",
+    "layoutDup": "Denah: nomor {no} tertulis di dua sel. Tulis tiap nomor sekali saja.",
     "skipUnreadable": "\"Kursi Dilewati\" tidak terbaca: \"{x}\". Contoh: 5, 9, 12-14",
     "skipTooHigh": "Kursi dilewati {no} melebihi jumlah kursi {n}.",
     "tooFewFree": "Anggota {a} orang, kursi yang diundi hanya {n} ({x} dilewati). Perbesar \"Jumlah Kursi\" atau kurangi \"Kursi Dilewati\".",
@@ -106,6 +109,8 @@ const PESAN = {
     "shareDup": "Shared Seats: {nama} is listed twice.",
     "shareFew": "Shared Seats needs at least 2 names.",
     "shareConflict": "{nama} is in Shared Seats and also has a fixed, limited or together seat. Keep one.",
+    "layoutTooHigh": "Layout: seat {no} is higher than the number of seats {n}.",
+    "layoutDup": "Layout: seat {no} is in two cells. Write each number once.",
     "skipUnreadable": "Can't read \"Skipped Seats\": \"{x}\". Example: 5, 9, 12-14",
     "skipTooHigh": "Skipped seat {no} is higher than the number of seats {n}.",
     "tooFewFree": "{a} members but only {n} seats to draw ({x} skipped). Increase \"Seats\" or remove some \"Skipped Seats\".",
@@ -151,6 +156,7 @@ function handle(p) {
   Object.keys(tetap).forEach((a) => { if (lewat.indexOf(tetap[a]) >= 0) throw E('fixedSkipped', { no: tetap[a], nama: a }); });
   const batas = aturBatas(ikut, N, S.kursiBatas, tetap, lewat);
   const grup = aturKelompok(ikut, N, S.kursiDekat, tetap, batas, lewat);
+  const denah = bacaDenah(barisDenah(), N);
   const depan0 = namaDepan(anggota, petaPanggilan(ikut));
   bagi.forEach((a) => { if (tetap[a] || batas[a] || grup[a]) throw E('shareConflict', { nama: depan0[a] }); });
 
@@ -201,7 +207,7 @@ function handle(p) {
       judul: S.judul, subjudul: S.subjudul, jamUndian: S.jamUndian, menitUndian: S.menitUndian, caraAmbil: S.caraAmbil, bahasa: S.bahasa,
       api: API_VERSION, hariIni: hariIni, aktif: aktif, bukaBerikutMs: bukaBerikutMs, serverMs: now.getTime(),
       zonaLabel: labelZona(new Date(bukaBerikutMs)), zonaOffset: offsetMenit(new Date(bukaBerikutMs)),
-      anggota: Object.values(namaDepan(anggota, petaPanggilan(ikut))).sort(), jumlahKursi: N,
+      anggota: Object.values(namaDepan(anggota, petaPanggilan(ikut))).sort(), jumlahKursi: N, denah: denah,
     },
     hari: { tgl: tgl, nomor: nomor, buka: buka, prev: prev >= S.tanggalMulai ? prev : null, next: tgl < aktif ? kerjaDekat(tgl, 1) : (tgl === aktif ? berikut : null), kursi: kursi,
       // Daftar Dibuka (mode Manual): saat daftar lengkap terbuka untuk semua orang. null = tidak diatur.
@@ -303,7 +309,36 @@ function pasangkan(bagi, kunci, t, riwayat) {
   return best;
 }
 
+// Tab Denah: nomor kursi ditulis di sel sesuai letaknya di ruangan. Sel kosong = lorong; teks lain diabaikan.
+// Baris/kolom tanpa angka sama sekali dibuang: gviz (Opsi 1) selalu membuang baris kosong, jadi Code.gs ikut.
+// Angka 0 = ruang kosong yang dipertahankan (mis. lorong antar-blok meja).
+// → { baris, kolom, sel: [[r, c, no], ...] } (r, c mulai 1, tepi kosong dibuang), atau null bila tanpa nomor.
+// Hanya untuk tampilan peta; undian tidak membacanya.
+function bacaDenah(rows, N) {
+  const sel = [], ada = {}, br = [], kl = [];
+  rows.forEach((r, i) => r.forEach((v, j) => { if (/^\d+$/.test(String(v).trim())) { br[i] = true; kl[j] = true; } }));
+  const urut = (x) => { const m = []; let n = 0; x.forEach((y, i) => (m[i] = n++)); return m; };
+  const ub = urut(br), uk = urut(kl);
+  rows.forEach((r, i) => r.forEach((v, j) => {
+    const m = String(v).trim().match(/^0*(\d+)$/);
+    if (!m || +m[1] < 1) return;
+    const no = +m[1];
+    if (no > N) throw E('layoutTooHigh', { no: no, n: N });
+    if (ada[no]) throw E('layoutDup', { no: no });
+    ada[no] = true; sel.push([ub[i], uk[j], no]);
+  }));
+  if (!sel.length) return null;
+  const r0 = Math.min(...sel.map((s) => s[0])), c0 = Math.min(...sel.map((s) => s[1]));
+  sel.forEach((s) => { s[0] -= r0 - 1; s[1] -= c0 - 1; });
+  return { baris: Math.max(...sel.map((s) => s[0])), kolom: Math.max(...sel.map((s) => s[1])), sel: sel };
+}
+
 // ---------- Data sheet ----------
+// Isi tab Denah (atau Layout) apa adanya, mulai A1. Tanpa tab: [].
+function barisDenah() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(TAB_DENAH) || SpreadsheetApp.getActive().getSheetByName('Layout');
+  return sh && sh.getLastRow() ? sh.getDataRange().getDisplayValues() : [];
+}
 function bacaAnggota() {
   const sh = SpreadsheetApp.getActive().getSheetByName(TAB_ANGGOTA) || SpreadsheetApp.getActive().getSheetByName('Members');
   if (!sh || sh.getLastRow() < 1) return [];

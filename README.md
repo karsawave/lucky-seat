@@ -187,6 +187,8 @@ All settings live in the **`Settings`** tab, column B:
 \* Option 1 only: results are recalculated from the settings, so past days change too.
 The exact setting names are in the `Settings-EN.csv` template, with a description next to each one.
 
+**Seat map from a room layout (optional).** Add a tab named `Layout` (or `Denah`) and type each seat number in the cell where it sits in the room. Empty cells are aisles. A fully empty row or column is removed, so type `0` in it to keep a gap. The seat map on the draw page then follows the room. It doesn't change the draw. Example: `templates/en/Layout-EN.csv`.
+
 ## How to use it (for members)
 
 1. Open the **invite link** from your admin in the WhatsApp group.
