@@ -259,6 +259,15 @@ const SKENARIO = [
     denah: [["2", "", "1"]],
   },
   {
+    nama: "kelompok dengan rentang kursi: {..} 5-9 dan {..} 12-14, 20",
+    sekarang: "2026-12-09T03:00:00Z",
+    tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-rentang",
+    anggota: [["nama"], ...Array.from({ length: 18 }, (_, i) => ["Orang " + String.fromCharCode(65 + i)])],
+    pengaturan: [["pengaturan", "nilai"], ["Tanggal Mulai", "'2026-11-02"], ["Jumlah Kursi", "20"], ["Kursi Tetap", "Orang R: 7"],
+      ["Kursi Berdekatan", "{Orang A, Orang B} 5-9; {Orang C, Orang D, Orang E} 12-14, 20 {Orang F, Orang G}"],
+      ["Batasan Mulai", "'2026-11-16"], ["Kunci", "K-rentang"]],
+  },
+  {
     nama: "error: kursi terbatas tidak bisa dipenuhi",
     sekarang: "2026-11-25T03:00:00Z",
     tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-mustahil",
@@ -467,6 +476,35 @@ test("Denah: pesan error", async () => {
   };
   await cek([["1", "5"]], /Layout: seat 5 is higher than the number of seats 4/);
   await cek([["1", "1"]], /Layout: seat 1 is in two cells/);
+});
+
+test("Kelompok dengan rentang kursi: berurutan & di dalam rentang, posisinya tetap diacak", async () => {
+  const fx = SKENARIO.find((s) => /rentang kursi:/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const sheet = jalankanSheet(fx, nowMs), awal = {};
+  const kursi = (r, n) => n.map((x) => r.hari.kursi.find((k) => k.nama === x + ".").no).sort((a, b) => a - b); // "Orang A." di layar
+  const urut = (no) => no.every((x, i) => !i || x === no[i - 1] + 1);
+  for (let t = Date.parse("2026-11-16T00:00:00Z"); t <= nowMs; t += 86400000) {
+    const tgl = new Date(t).toISOString().slice(0, 10), r = await sheet(tgl);
+    if (!r.hari.buka || r.hari.tgl !== tgl) continue;
+    const ab = kursi(r, ["Orang A", "Orang B"]), cde = kursi(r, ["Orang C", "Orang D", "Orang E"]), fg = kursi(r, ["Orang F", "Orang G"]);
+    assert.ok(urut(ab) && ab.every((x) => [5, 6, 8, 9].includes(x)), `AB ${tgl} ${ab}`); // 7 = kursi tetap
+    assert.deepEqual(cde, [12, 13, 14], tgl);
+    assert.ok(urut(fg), `FG ${tgl}`);
+    awal[ab[0]] = true;
+  }
+  assert.ok(Object.keys(awal).length > 1, "posisi kelompok AB tidak pernah berubah");
+});
+
+test("Kelompok dengan rentang kursi: pesan error", async () => {
+  const fx = SKENARIO.find((s) => /Group \(EN\)/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
+  const ubah = (v) => ({ ...fx, pengaturan: fx.pengaturan.concat([["Seats Together", v]]) });
+  const cek = async (v, re) => {
+    assert.match((await jalankanSheet(ubah(v), nowMs)("")).error, re, v);
+    assert.match(jalankanGs(ubah(v), nowMs).panggil("").error, re, v);
+  };
+  await cek("{Andi, Budi} 5-7", /Group "Andi, Budi": seat 7 is higher than the number of seats 6/);
+  await cek("{Andi, Budi, Citra} 1, 2, 4", /has 3 people, but seats 1, 2, 4 have no 3 free seats in a row/);
+  await cek("{Andi, Budi} 1-x", /Can't read "Seats Together"/);
 });
 
 for (const fx of SKENARIO) {

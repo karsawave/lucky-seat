@@ -10,6 +10,7 @@
     skippedseats: "kursidilewati", skipseats: "kursidilewati", limitedseats: "kursiterbatas", seatstogether: "kursiberdekatan", sharedseats: "kursiberbagi", limitsstart: "batasanmulai" };
   const GELAR = /^(ir|dr|drs|dra|h|hj|prof|st|mr|mrs|ms|bpk|bapak|ibu|bu|pak)\.?$/i;
   const DAY = 86400000;
+  const IZIN = "\u0000izin"; // kunci rentang kursi kelompok di objek grup
   // Kursi Berbagi: pasangan dari sekian hari kerja sebelumnya dihindari (4 → tidak berulang dalam 5 hari kerja).
   const JEDA_PASANGAN = 4;
   // Pesan error ID/EN (isi sama dengan apps-script/Code.gs). Bahasa mengikuti pilihan di halaman.
@@ -47,6 +48,8 @@
       "shareConflict": "{nama} ada di Kursi Berbagi dan juga punya kursi tetap, terbatas, atau berdekatan. Pilih salah satu.",
       "layoutTooHigh": "Denah: kursi {no} melebihi jumlah kursi {n}.",
       "layoutDup": "Denah: nomor {no} tertulis di dua sel. Tulis tiap nomor sekali saja.",
+      "groupRangeTooHigh": "Kelompok \"{g}\": kursi {no} melebihi jumlah kursi {n}.",
+      "groupRangeSmall": "Kelompok \"{g}\" berisi {a} orang, tapi kursi {r} tidak punya {a} kursi kosong berurutan. Perluas rentangnya atau kurangi kursi tetap/dilewati di dalamnya.",
       "skipUnreadable": "\"Kursi Dilewati\" tidak terbaca: \"{x}\". Contoh: 5, 9, 12-14",
       "skipTooHigh": "Kursi dilewati {no} melebihi jumlah kursi {n}.",
       "tooFewFree": "Anggota {a} orang, kursi yang diundi hanya {n} ({x} dilewati). Perbesar \"Jumlah Kursi\" atau kurangi \"Kursi Dilewati\".",
@@ -87,6 +90,8 @@
       "shareConflict": "{nama} is in Shared Seats and also has a fixed, limited or together seat. Keep one.",
       "layoutTooHigh": "Layout: seat {no} is higher than the number of seats {n}.",
       "layoutDup": "Layout: seat {no} is in two cells. Write each number once.",
+      "groupRangeTooHigh": "Group \"{g}\": seat {no} is higher than the number of seats {n}.",
+      "groupRangeSmall": "Group \"{g}\" has {a} people, but seats {r} have no {a} free seats in a row. Widen the range or use fewer fixed/skipped seats in it.",
       "skipUnreadable": "Can't read \"Skipped Seats\": \"{x}\". Example: 5, 9, 12-14",
       "skipTooHigh": "Skipped seat {no} is higher than the number of seats {n}.",
       "tooFewFree": "{a} members but only {n} seats to draw ({x} skipped). Increase \"Seats\" or remove some \"Skipped Seats\".",
@@ -316,9 +321,14 @@
   // "{Adi, Budi, Citra} {Dewi, Eko}" → [["Adi","Budi","Citra"], ["Dewi","Eko"]]. Satu {} = satu kelompok.
   function bacaDekat(s) {
     const out = [];
-    const sisa = s.replace(/\{([^{}]*)\}/g, (x, isi) => {
+    const sisa = s.replace(/\{([^{}]*)\}([\s\d,–-]*\d)?/g, (x, isi, no) => {
       const nama = isi.split(/\s*[,;&]\s*/).map((n) => n.trim()).filter(Boolean);
       if (nama.length < 2) throw E("groupUnreadable", { x });
+      // Nomor setelah } = kursi yang boleh dipakai kelompok ini, format seperti Kursi Dilewati: {Adi, Budi} 5-14
+      if (no) {
+        try { nama.kursi = bacaLewat(no); } catch (e) { throw E("groupUnreadable", { x: x.trim() }); }
+        nama.teks = no.trim();
+      }
       out.push(nama);
       return "";
     });
@@ -330,10 +340,14 @@
   function aturKelompok(list, N, dari, tetap, batas, lewat) {
     const tunggal = (x) => (x.length === 1 ? x[0] : null);
     const depan = namaDepan(list.map((a) => a.nama), petaPanggilan(list));
-    const isi = {}, label = {}, grup = {};
+    const isi = {}, label = {}, grup = {}, izin = {};
     (dari || []).forEach((daftar, i) => {
       const g = "k" + i; // kunci teks: grup[a] selalu truthy
       isi[g] = []; label[g] = daftar.join(", ");
+      if (daftar.kursi) {
+        daftar.kursi.forEach((no) => { if (no > N) throw E("groupRangeTooHigh", { g: label[g], no: no, n: N }); });
+        izin[g] = daftar.kursi;
+      }
       daftar.forEach((n) => {
         const cari = n.toLowerCase();
         const a = list.find((x) => x.nama.toLowerCase() === cari) || list.find((x) => depan[x.nama].toLowerCase() === cari)
@@ -353,7 +367,15 @@
         if (batas[a]) throw E("groupLimit", { nama: depan[a] });
       });
       if (isi[g].length > panjang) throw E("groupTooBig", { g: label[g], a: isi[g].length, n: panjang });
+      // Rentang kursi: harus ada deret kosong (di luar kursi tetap & dilewati) sepanjang kelompok.
+      if (izin[g]) {
+        let p = 0, d = 0;
+        for (let i = 1; i <= N; i++) { d = izin[g].indexOf(i) >= 0 && terpakai.indexOf(i) < 0 ? d + 1 : 0; if (d > p) p = d; }
+        if (isi[g].length > p) throw E("groupRangeSmall", { g: label[g], a: isi[g].length, r: (dari[+g.slice(1)] || {}).teks });
+      }
     });
+    // Rentang kursi per kelompok ikut di grup dengan kunci yang tidak mungkin jadi nama anggota.
+    if (Object.keys(izin).length) grup[IZIN] = izin;
     return grup;
   }
 
@@ -366,7 +388,7 @@
     if (!acak.some((a) => grup[a])) return k;
     const kunci = {}, milik = {};
     acak.forEach((a, i) => { if (batas[a]) kunci[k[i]] = true; else milik[k[i]] = a; });
-    const bebas = s.filter((no) => !kunci[no]).sort((x, y) => x - y);
+    let bebas = s.filter((no) => !kunci[no]).sort((x, y) => x - y);
     const unit = [], peta = {};
     s.slice().sort((x, y) => x - y).forEach((no) => {
       if (kunci[no]) return;
@@ -376,7 +398,19 @@
       else if (peta[grup[a]]) peta[grup[a]].push(a);
       else unit.push((peta[grup[a]] = [a]));
     });
-    const dapat = {};
+    const dapat = {}, izin = grup[IZIN];
+    // Kelompok dengan rentang kursi dipasang lebih dulu, di deret kosong yang seluruhnya di dalam rentangnya.
+    // Pilihan deret ditentukan kursi undian anggota pertamanya (k) → tetap acak & sama di semua HP.
+    if (izin) unit.slice().forEach((u) => {
+      const boleh = u[0] && izin[grup[u[0]]];
+      if (!boleh) return;
+      const calon = bebas.filter((no, x) => u.every((_, y) => bebas[x + y] === no + y && boleh.indexOf(no + y) >= 0));
+      if (!calon.length) return;
+      const mulai = calon[k[acak.indexOf(u[0])] % calon.length];
+      u.forEach((a, y) => (dapat[a] = mulai + y));
+      unit.splice(unit.indexOf(u), 1);
+      bebas = bebas.filter((no) => no < mulai || no >= mulai + u.length);
+    });
     let i = 0;
     while (unit.length) {
       let sisa = 1;

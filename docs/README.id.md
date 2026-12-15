@@ -179,7 +179,7 @@ Semua pengaturan ada di tab **`Pengaturan`**, kolom B:
 | **Kursi Tetap** | `Vina: 3, Budi: 7` | Anggota yang tidak ikut diacak | ⚠️ Mengubah semua hasil* |
 | **Kursi Dilewati** | `5, 9, 12-14` | Nomor kursi yang tidak ikut diundi, selalu kosong | ⚠️ Mengubah semua hasil* |
 | **Kursi Terbatas** | `Adi {8, 18, 23-24}; Budi {1-5}` | Anggota yang hanya boleh dapat kursi ini | ✅ Dengan **Batasan Mulai** |
-| **Kursi Berdekatan** | `{Adi, Budi, Citra} {Dewi, Eko}` | Tiap kelompok dapat nomor kursi berurutan. Posisi kelompok tetap diundi setiap hari | ✅ Dengan **Batasan Mulai** |
+| **Kursi Berdekatan** | `{Adi, Budi, Citra} {Dewi, Eko}` | Tiap kelompok dapat nomor kursi berurutan. Posisi kelompok tetap diundi setiap hari. Nomor setelah kelompok membatasinya di kursi itu: `{Adi, Budi} 5-14` | ✅ Dengan **Batasan Mulai** |
 | **Kursi Berbagi** | `Kiki, Lina, Maya, Nanda` | Berdua per kursi, pasangannya berganti setiap hari. Satu pasangan dihitung satu kursi di **Jumlah Kursi** | ⚠️ Hasil lama ikut berubah (Opsi 1) |
 | **Batasan Mulai** | `'2026-11-24` | Hari pertama Kursi Terbatas dan Kursi Berdekatan berlaku. Hasil hari sebelumnya tidak berubah. Kosong = sejak Tanggal Mulai | ✅ Isi dengan hari yang belum lewat |
 | **Kunci** | `TimKu-x8Qp2` | Teks rahasia pengacak (Opsi 1 saja) | ⛔ Jangan setelah berjalan |
