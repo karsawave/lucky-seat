@@ -138,8 +138,10 @@ select,.cari-in{width:100%;color:var(--ink);background:var(--field);border:1px s
 .map.denah{grid-template-columns:repeat(var(--kol),minmax(34px,1fr));grid-auto-rows:36px;overflow-x:auto;gap:0;padding:2px}
 /* Kursi yang bersebelahan di denah menempel jadi satu blok meja: sudut siku, garis bersama (margin -1px). */
 .map.denah button{height:auto;border-radius:0;margin:0 -1px -1px 0}
-/* Kursi yang disorot, di-hover, atau difokus naik ke atas tetangganya → bingkainya utuh di keempat sisi. */
-.map.denah button.me,.map.denah button.peek,.map.denah button:hover,.map.denah button:focus-visible{position:relative;z-index:1}
+/* Kursi yang disorot, di-hover, atau difokus naik ke atas tetangganya → bingkainya utuh di keempat sisi.
+   Hover/fokus di atas kursi sendiri (.me) juga, supaya garis bersama di antara keduanya tidak tertutup. */
+.map.denah button.me,.map.denah button.peek{position:relative;z-index:1}
+.map.denah button:hover,.map.denah button:focus-visible{position:relative;z-index:2}
 /* Sel peta = tombol: ketuk untuk "intip" siapa yang duduk di kursi itu. Nonaktif sebelum hasil terbuka. */
 .map button{height:36px;padding:0;border-radius:4px;background:var(--field);border:1px solid var(--line);display:grid;place-items:center;font:500 13px var(--mono);color:var(--mute)}
 .map button:disabled{cursor:default;color:var(--mute)}
