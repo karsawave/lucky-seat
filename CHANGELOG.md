@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-15
+
 ### Fixed
 
 - **Shared Seats**: people who share a seat now also avoid the seat number they had on the previous workday, like everyone else. In Option 1 this changes past results of days with Shared Seats.
