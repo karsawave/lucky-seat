@@ -6,6 +6,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Shared Seats**: a pair doesn't repeat within a week (5 workdays). Before, only the previous workday's pairs were avoided. In Option 1 this changes past results of days with Shared Seats.
+
+### Apps Script
+
+- Shared Seats avoid pairs from the last 4 workdays. Apps Script: create a New version in Manage deployments.
+
 ## [1.14.0] - 2026-12-15
 
 ### Fixed

@@ -19,10 +19,12 @@
 
 // Versi API skrip ini (bilangan bulat). Naikkan HANYA bila isi Code.gs berubah dan admin perlu deploy ulang.
 // Website meminta minimal CODE_GS_API (version.js); bila lebih kecil, admin melihat peringatan deploy ulang.
-const API_VERSION = 12;
+const API_VERSION = 13;
 const TAB_ANGGOTA = 'Anggota';
 const TAB_PENGATURAN = 'Pengaturan';
 const TAB_RIWAYAT = 'Riwayat';
+// Kursi Berbagi: pasangan dari sekian hari kerja sebelumnya dihindari (4 → tidak berulang dalam 5 hari kerja).
+const JEDA_PASANGAN = 4;
 // Zona waktu resmi tim: diisi dari baris "Zona Waktu" di Pengaturan (default WIB).
 let ZONA = 'Asia/Jakarta';
 const ZONA_ID = { 'Asia/Jakarta': 'WIB', 'Asia/Pontianak': 'WIB', 'Asia/Makassar': 'WITA', 'Asia/Jayapura': 'WIT' };
@@ -220,33 +222,34 @@ function hasilHari(tgl, S, anggota, tetap, batas, grup, N, isKerja, kerjaDekat, 
   try {
     // hitung semua hari kerja yang belum diarsip, berurutan, sampai tgl
     const baru = [];
-    let prev = null;
+    let prev = null, riwayat = [];
     for (let t = S.tanggalMulai; t <= tgl; t = geser(t, 1)) {
       if (!isKerja(t)) continue;
       if (!arsip[t]) {
         // Kursi Terbatas & Kelompok hanya berlaku sejak "Batasan Mulai" (hari yang sudah diarsip tidak pernah berubah).
         const mulai = t >= S.batasMulai;
-        arsip[t] = undi(t, S.kunci, anggota, tetap, N, prev, S.kursiLewat, mulai ? batas : {}, mulai ? grup : {}, bagi);
+        arsip[t] = undi(t, S.kunci, anggota, tetap, N, prev, S.kursiLewat, mulai ? batas : {}, mulai ? grup : {}, bagi, riwayat);
         baru.push(["'" + t, JSON.stringify(arsip[t])]);
       }
       prev = arsip[t];
+      riwayat = [prev].concat(riwayat).slice(0, JEDA_PASANGAN);
     }
     if (baru.length) sh.getRange(sh.getLastRow() + 1, 1, baru.length, 2).setValues(baru);
   } finally { lock.releaseLock(); }
   return arsip[tgl];
 }
 
-function undi(tgl, kunci, anggota, tetap, N, prev, lewat, batas, grup, bagi) {
+function undi(tgl, kunci, anggota, tetap, N, prev, lewat, batas, grup, bagi, riwayat) {
   bagi = bagi || [];
   const terpakai = Object.keys(tetap).map((a) => tetap[a]).concat(lewat || []);
   const pool = []; for (let i = 1; i <= N; i++) if (terpakai.indexOf(i) < 0) pool.push(i);
   // Unit kursi berbagi ("\u0000B0", ...) diundi seperti anggota biasa, di akhir daftar → tanpa berbagi hasil tidak berubah.
   const unit = []; for (let i = 0; i < Math.ceil(bagi.length / 2); i++) unit.push('\u0000B' + i);
   const acak = anggota.filter((a) => !tetap[a] && bagi.indexOf(a) < 0).concat(unit);
-  // Pasangan berbagi ditentukan dulu. Rekan sekursi kemarin dibaca dari arsip: sesama anggota berbagi di kursi yang sama.
-  const lalu = {};
-  if (prev) bagi.forEach((a) => bagi.forEach((b) => { if (a !== b && prev[a] && prev[a] === prev[b]) lalu[a] = b; }));
-  const pasangan = bagi.length ? pasangkan(bagi, kunci, tgl, lalu) : [];
+  // Pasangan berbagi ditentukan dulu. Rekan sekursi hari-hari sebelumnya dibaca dari arsip:
+  // sesama anggota berbagi di nomor kursi yang sama.
+  const rekan = (h) => { const m = {}; bagi.forEach((a) => bagi.forEach((b) => { if (a !== b && h[a] && h[a] === h[b]) m[a] = b; })); return m; };
+  const pasangan = bagi.length ? pasangkan(bagi, kunci, tgl, (riwayat || []).map(rekan)) : [];
   // Ulangan kursi kemarin: anggota biasa per nama; unit berbagi per orang di dalam pasangannya.
   const ulang = (a, i, k) => (a[0] === '\u0000' ? pasangan[+a.slice(2)].filter((x) => prev[x] === k[i]).length : +(prev[a] === k[i]));
   let best = null, skorBest = Infinity;
@@ -285,13 +288,16 @@ function aturBerbagi(list, dari) {
 }
 
 // Pasangan hari t: acak daftar berbagi lalu potong berdua (ganjil: satu orang sendirian).
-// lalu = { nama: rekan sekursi hari kerja sebelumnya } → pasangan yang sama dihindari (maks. 60 percobaan).
-function pasangkan(bagi, kunci, t, lalu) {
+// riwayat = [{ nama: rekan sekursi }, ...] dari hari kerja sebelumnya, terbaru dulu (maks. JEDA_PASANGAN hari).
+// Pasangan dari hari-hari itu dihindari, yang paling baru paling dihindari → tidak berulang dalam seminggu (5 hari kerja).
+// Percobaan maks. 1000: mengacak beberapa nama murah, dan pasangan bebas ulangan bisa jarang.
+function pasangkan(bagi, kunci, t, riwayat) {
   let best = null, skorBest = Infinity;
-  for (let n = 0; n < 60 && skorBest > 0; n++) {
+  for (let n = 0; n < 1000 && skorBest > 0; n++) {
     const x = shuffle(bagi, kunci + '|' + t + '|berbagi|' + n), p = [];
     for (let i = 0; i < x.length; i += 2) p.push(x.slice(i, i + 2));
-    const skor = p.filter((q) => q.length > 1 && lalu[q[0]] === q[1]).length;
+    let skor = 0;
+    p.forEach((q) => { if (q.length > 1) riwayat.forEach((r, d) => { if (r[q[0]] === q[1]) skor += JEDA_PASANGAN - d; }); });
     if (skor < skorBest) { best = p; skorBest = skor; }
   }
   return best;

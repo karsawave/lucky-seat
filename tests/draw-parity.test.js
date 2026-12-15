@@ -222,20 +222,20 @@ const SKENARIO = [
     pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Seats", "6"], ["Seats Together", "{Andi, Budi} {Dewi, Eko}"], ["Key", "K-grp"]],
   },
   {
-    nama: "kursi berbagi: 5 magang berdua per kursi, pasangan berganti, dengan kursi tetap",
+    nama: "kursi berbagi: 8 magang berdua per kursi, pasangan berganti, dengan kursi tetap",
     sekarang: "2026-12-09T03:00:00Z",
     tabAnggota: "Anggota", tabPengaturan: "Pengaturan", kunci: "K-bagi",
     anggota: [["nama", "panggilan"], ["Adi Nugroho", ""], ["Budi Santoso", ""], ["Citra Lestari", ""], ["Kiki Putri", ""], ["Dewi Anggraini", ""],
-      ["Maya Rahman", ""], ["Nanda Maulana", ""], ["Ratna Dewi", "Nana"]],
+      ["Maya Rahman", ""], ["Nanda Maulana", ""], ["Ratna Dewi", "Nana"], ["Sinta Saputra", ""], ["Tomi Akbar", ""], ["Umar Pratama", ""]],
     pengaturan: [["pengaturan", "nilai"], ["Tanggal Mulai", "'2026-11-02"], ["Jumlah Kursi", "8"], ["Kursi Tetap", "Adi: 1"],
-      ["Kursi Berbagi", "{Kiki, Dewi A., Maya; Nanda & Tya}"], ["Kunci", "K-bagi"]],
+      ["Kursi Berbagi", "{Kiki, Dewi A., Maya; Nanda & Tya, Sinta, Tomi, Umar}"], ["Kunci", "K-bagi"]],
   },
   {
     nama: "Shared Seats (EN) tanpa Seats",
     sekarang: "2026-11-25T03:00:00Z",
     tabAnggota: "Members", tabPengaturan: "Settings", kunci: "K-shr",
     anggota: [["name"], ["Andi"], ["Budi"], ["Citra"], ["Dewi"], ["Eko"], ["Fajar"]],
-    pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Shared Seats", "Citra, Dewi, Eko, Fajar"], ["Key", "K-shr"]],
+    pengaturan: [["setting", "value"], ["Start Date", "'2026-11-02"], ["Shared Seats", "Budi, Citra, Dewi, Eko, Fajar"], ["Key", "K-shr"]],
   },
   {
     nama: "error: kursi terbatas tidak bisa dipenuhi",
@@ -380,15 +380,15 @@ test("Kelompok: pesan error", async () => {
 
 test("Kursi Berbagi: berdua per kursi, pasangan berganti tiap hari", async () => {
   const fx = SKENARIO.find((s) => /kursi berbagi:/.test(s.nama)), nowMs = Date.parse(fx.sekarang);
-  const sheet = jalankanSheet(fx, nowMs), magang = ["Kiki P.", "Dewi A.", "Maya R.", "Nanda M.", "Nana"];
-  let lalu = null, sama = 0, hari = 0, kursiLalu = {}, duduk = 0;
+  const sheet = jalankanSheet(fx, nowMs), magang = ["Kiki P.", "Dewi A.", "Maya R.", "Nanda M.", "Nana", "Sinta S.", "Tomi A.", "Umar P."];
+  let minggu = [], sama = 0, hari = 0, kursiLalu = {}, duduk = 0;
   for (let t = Date.parse("2026-11-02T00:00:00Z"); t <= nowMs; t += 86400000) {
     const tgl = new Date(t).toISOString().slice(0, 10), r = await sheet(tgl);
     if (!r.hari.buka || r.hari.tgl !== tgl) continue; // akhir pekan = hasil Jumat
     hari++;
     assert.equal(r.hari.kursi[0].nama, "Adi N.");
     const isi = r.hari.kursi.filter((k) => k.isi);
-    assert.equal(isi.length, 2, r.hari.tgl);
+    assert.equal(isi.length, 4, r.hari.tgl);
     isi.forEach((k) => assert.equal(k.nama, k.isi.join(" & ")));
     const semua = r.hari.kursi.flatMap((k) => k.isi || (k.nama ? [k.nama] : []));
     assert.deepEqual(semua.filter((n) => magang.includes(n)).sort(), [...magang].sort());
@@ -398,8 +398,9 @@ test("Kursi Berbagi: berdua per kursi, pasangan berganti tiap hari", async () =>
     r.hari.kursi.forEach((k) => (k.isi || [k.nama]).forEach((n) => { if (magang.includes(n)) kini[n] = k.no; }));
     magang.forEach((n) => { if (kursiLalu[n] === kini[n]) duduk++; });
     kursiLalu = kini;
-    if (lalu) sama += pas.filter((p) => lalu.includes(p)).length;
-    lalu = pas;
+    // Tidak ada pasangan yang berulang dalam 5 hari kerja berturut-turut.
+    sama += pas.filter((p) => minggu.some((h) => h.includes(p))).length;
+    minggu = [pas].concat(minggu).slice(0, 4);
   }
   assert.ok(hari > 20 && sama === 0, `pasangan berulang ${sama}x`);
   assert.equal(duduk, 0, "anak berbagi duduk di nomor kursi yang sama dengan kemarin");

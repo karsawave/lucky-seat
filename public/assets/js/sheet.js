@@ -10,6 +10,8 @@
     skippedseats: "kursidilewati", skipseats: "kursidilewati", limitedseats: "kursiterbatas", seatstogether: "kursiberdekatan", sharedseats: "kursiberbagi", limitsstart: "batasanmulai" };
   const GELAR = /^(ir|dr|drs|dra|h|hj|prof|st|mr|mrs|ms|bpk|bapak|ibu|bu|pak)\.?$/i;
   const DAY = 86400000;
+  // Kursi Berbagi: pasangan dari sekian hari kerja sebelumnya dihindari (4 → tidak berulang dalam 5 hari kerja).
+  const JEDA_PASANGAN = 4;
   // Pesan error ID/EN (isi sama dengan apps-script/Code.gs). Bahasa mengikuti pilihan di halaman.
   const PESAN = {
     "id": {
@@ -404,13 +406,16 @@
   }
 
   // Pasangan hari t: acak daftar berbagi lalu potong berdua (ganjil: satu orang sendirian).
-  // lalu = { nama: rekan sekursi hari kerja sebelumnya } → pasangan yang sama dihindari (maks. 60 percobaan).
-  function pasangkan(bagi, kunci, t, lalu) {
+  // riwayat = [{ nama: rekan sekursi }, ...] dari hari kerja sebelumnya, terbaru dulu (maks. JEDA_PASANGAN hari).
+  // Pasangan dari hari-hari itu dihindari, yang paling baru paling dihindari → tidak berulang dalam seminggu (5 hari kerja).
+  // Percobaan maks. 1000: mengacak beberapa nama murah, dan pasangan bebas ulangan bisa jarang.
+  function pasangkan(bagi, kunci, t, riwayat) {
     let best = null, skorBest = Infinity;
-    for (let n = 0; n < 60 && skorBest > 0; n++) {
+    for (let n = 0; n < 1000 && skorBest > 0; n++) {
       const x = shuffle(bagi, kunci + "|" + t + "|berbagi|" + n), p = [];
       for (let i = 0; i < x.length; i += 2) p.push(x.slice(i, i + 2));
-      const skor = p.filter((q) => q.length > 1 && lalu[q[0]] === q[1]).length;
+      let skor = 0;
+      p.forEach((q) => { if (q.length > 1) riwayat.forEach((r, d) => { if (r[q[0]] === q[1]) skor += JEDA_PASANGAN - d; }); });
       if (skor < skorBest) { best = p; skorBest = skor; }
     }
     return best;
@@ -555,7 +560,7 @@
       // hitung berurutan dari awal; hindari kursi sama dengan hari kerja sebelumnya
       const semua = Array.from({ length: N }, (_, i) => i + 1);
       const terpakai = Object.values(tetap).concat(lewat), pool = semua.filter((no) => !terpakai.includes(no));
-      let prev = null, hasil = null, lalu = {}, pasangan = [], kursiLalu = {};
+      let prev = null, hasil = null, riwayat = [], pasangan = [], kursiLalu = {};
       // Ulangan kursi kemarin: anggota biasa per indeks; unit berbagi per orang di dalam pasangannya.
       const ulang = (a, i, k) => (a[0] === "\u0000" ? pasangan[+a.slice(2)].filter((x) => kursiLalu[x] === k[i]).length : +(prev[i] === k[i]));
       for (let t = S.tanggalMulai; t <= tgl; t = geser(t, 1)) {
@@ -563,7 +568,7 @@
         // Kursi Terbatas & Kelompok hanya berlaku sejak "Batasan Mulai" → hari sebelumnya tidak berubah.
         const mulai = t >= S.batasMulai, b = mulai ? batas : {}, g = mulai ? grup : {};
         // Pasangan berbagi ditentukan dulu, supaya undian kursi bisa menghindari kursi kemarin per orang.
-        if (bagi.length) pasangan = pasangkan(bagi, S.kunci, t, lalu);
+        if (bagi.length) pasangan = pasangkan(bagi, S.kunci, t, riwayat);
         let best = null, skorBest = Infinity;
         for (let n = 0; n < 60 && skorBest > 0; n++) {
           const s = shuffle(pool, `${S.kunci}|${t}|${n}`);
@@ -573,8 +578,9 @@
         }
         prev = hasil = best;
         if (bagi.length) {
-          lalu = {}; kursiLalu = {};
+          const lalu = {}; kursiLalu = {};
           pasangan.forEach((q) => { if (q.length > 1) { lalu[q[0]] = q[1]; lalu[q[1]] = q[0]; } });
+          riwayat = [lalu].concat(riwayat).slice(0, JEDA_PASANGAN);
           acak.forEach((a, i) => { if (a[0] === "\u0000") pasangan[+a.slice(2)].forEach((x) => (kursiLalu[x] = best[i])); });
         }
       }
