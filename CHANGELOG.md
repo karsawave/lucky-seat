@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-15
+
 ### Changed
 
 - **Shared Seats**: a pair doesn't repeat within a week (5 workdays). Before, only the previous workday's pairs were avoided. In Option 1 this changes past results of days with Shared Seats.
